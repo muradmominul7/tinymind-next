@@ -35,7 +35,12 @@ function hrefFor(pathname, lang, code) {
 // variant "compact" (phones): only the OTHER language is shown, next to a globe icon
 // (with more than two languages, the next one in the list).
 // `codes` = the languages of the Bagisto channel, `labels` = text to show for each code.
-export default function LocaleSwitcher({ lang, codes, labels, variant = "bar" }) {
+export default function LocaleSwitcher({
+  lang,
+  codes,
+  labels,
+  variant = "bar",
+}) {
   const pathname = usePathname();
 
   if (variant === "compact") {
@@ -53,11 +58,20 @@ export default function LocaleSwitcher({ lang, codes, labels, variant = "bar" })
     );
   }
 
+  // Bengali first (left), the other languages after it in the channel's order.
+  const ordered = [...codes].sort((a, b) =>
+    a === "bn" ? -1 : b === "bn" ? 1 : 0,
+  );
+
   return (
-    <div className="flex items-center gap-1 text-xs font-semibold">
-      {codes.map((code) =>
+    <div className="flex items-center text-sm font-medium">
+      {ordered.map((code) =>
         code === lang ? (
-          <span key={code} aria-current="true" className="rounded-full bg-white px-3 py-0.5 text-brand">
+          <span
+            key={code}
+            aria-current="true"
+            className="rounded-full bg-white px-3 py-0.5 text-brand"
+          >
             {labels[code]}
           </span>
         ) : (
@@ -65,11 +79,11 @@ export default function LocaleSwitcher({ lang, codes, labels, variant = "bar" })
             key={code}
             href={hrefFor(pathname, lang, code)}
             hrefLang={code}
-            className="rounded-full px-3 py-0.5 text-white hover:text-accent"
+            className="rounded-full px-3 py-0.5 text-white transition-colors hover:bg-white/15"
           >
             {labels[code]}
           </Link>
-        )
+        ),
       )}
     </div>
   );
