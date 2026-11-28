@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatPrice, isOnSale, productHref } from "@/lib/product";
 import AddToCartButton from "./AddToCartButton";
-import { HeartIcon } from "./icons";
+import WishlistHeart from "./WishlistHeart";
 
 const buttonClass =
   "block w-full rounded-lg bg-brand py-2.5 text-center font-semibold text-white hover:bg-brand-alt disabled:opacity-60";
@@ -49,16 +49,7 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     </span>
   );
 
-  // Wishlist comes in a later phase.
-  const heart = (
-    <button
-      type="button"
-      aria-label={t.card.wishlist}
-      className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-heading hover:text-brand-alt"
-    >
-      <HeartIcon className="h-5 w-5" />
-    </button>
-  );
+  const heart = <WishlistHeart productId={p.id} lang={lang} label={t.card.wishlist} />;
 
   if (list) {
     return (

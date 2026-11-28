@@ -87,6 +87,7 @@ export default async function ProductPage({ params }) {
     buyNow: t.product.buyNow,
     added: t.product.added,
     error: t.product.error,
+    wishlist: t.card.wishlist,
   };
 
   // Products with options (configurable, bundle...) need their option picker first; only simple ones can be bought here.

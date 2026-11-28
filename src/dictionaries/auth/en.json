@@ -123,5 +123,9 @@
     "orders": "Orders",
     "wishlist": "Wishlist",
     "logout": "Logout"
+  },
+  "wishlist": {
+    "empty": "Your wishlist is empty. Press the heart on a product to keep it here.",
+    "failed": "The wishlist cannot be loaded right now. Please try again in a moment."
   }
 }

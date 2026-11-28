@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { addToCart } from "@/actions/cart";
 import { announceCart } from "@/lib/cart-events";
 import AddToCartButton from "./AddToCartButton";
+import WishlistHeart from "./WishlistHeart";
 
 // Quantity picker, "add to cart" and "buy now" (adds the product, then opens the cart).
 export default function ProductActions({ productId, lang, labels, disabled = false }) {
@@ -65,6 +66,8 @@ export default function ProductActions({ productId, lang, labels, disabled = fal
           disabled={disabled}
           className="flex-1 rounded-lg border border-brand px-6 py-3 font-semibold text-brand hover:bg-secondary disabled:opacity-40"
         />
+
+        <WishlistHeart productId={productId} lang={lang} label={labels.wishlist} variant="inline" />
       </div>
 
       <button
