@@ -1,10 +1,9 @@
 "use client";
 
+import { MENU_STATE, MENU_TOGGLE } from "@/lib/menu-events";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { logoutAction } from "@/actions/auth";
-import { MENU_STATE, MENU_TOGGLE } from "@/lib/menu-events";
 
 // Phone menu panel. It opens right under the header (the header stays visible), with the Sign in and
 // Sign up buttons first (My account and Log out when someone is signed in) and then every category. It slides in from the left edge and slides back out to it.
@@ -36,7 +35,8 @@ export default function MenuDrawer({ lang, labels, items }) {
 
     const measure = () => {
       const header = document.querySelector(".hdr");
-      if (header) setTop(Math.max(0, Math.round(header.getBoundingClientRect().bottom)));
+      if (header)
+        setTop(Math.max(0, Math.round(header.getBoundingClientRect().bottom)));
       if (window.innerWidth >= 768) setOpen(false); // the menu is for phones only
     };
     measure();
@@ -69,45 +69,18 @@ export default function MenuDrawer({ lang, labels, items }) {
         }`}
       >
         <div className="px-4 pb-8 pt-4">
-          {signedIn ? (
-            <div className="grid grid-cols-2 gap-3">
-              <Link
-                href={`/${lang}/account`}
-                className="rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-alt"
-              >
-                {labels.account}
-              </Link>
-              <Link
-                href={`/${lang}/account#orders`}
-                className="rounded-lg border-2 border-brand px-4 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
-              >
-                {labels.orders}
-              </Link>
-              <Link
-                href={`/${lang}/wishlist`}
-                className="rounded-lg border-2 border-brand px-4 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
-              >
-                {labels.wishlist}
-              </Link>
-              <form action={logoutAction.bind(null, lang)}>
-                <button
-                  type="submit"
-                  className="w-full rounded-lg border-2 border-brand px-4 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
-                >
-                  {labels.logout}
-                </button>
-              </form>
-            </div>
-          ) : (
+          {!signedIn && (
             <div className="grid grid-cols-2 gap-3">
               <Link
                 href={`/${lang}/login`}
+                onClick={() => setOpen(false)}
                 className="rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-alt"
               >
                 {labels.signIn}
               </Link>
               <Link
                 href={`/${lang}/register`}
+                onClick={() => setOpen(false)}
                 className="rounded-lg border-2 border-brand px-4 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
               >
                 {labels.signUp}
@@ -115,11 +88,15 @@ export default function MenuDrawer({ lang, labels, items }) {
             </div>
           )}
 
-          <nav className="mt-4 border-t border-subtle pt-2">
+          <nav className={signedIn ? "" : "mt-4 border-t border-subtle pt-2"}>
             <ul>
               {items.map((item) => (
                 <li key={item.id}>
-                  <Link href={item.href} className="block px-1 py-3 text-base text-heading hover:text-brand-alt">
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className="block px-1 py-3 text-base text-heading hover:text-brand-alt"
+                  >
                     {item.name}
                   </Link>
                 </li>
