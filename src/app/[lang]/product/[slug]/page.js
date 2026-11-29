@@ -66,21 +66,6 @@ async function getReviews(id, lang) {
   }
 }
 
-const tabText = {
-  bn: {
-    additional: "অতিরিক্ত তথ্য",
-    reviews: "রিভিউ",
-    noAdditional: "কোনো অতিরিক্ত তথ্য নেই।",
-    noReviews: "কোনো রিভিউ পাওয়া যায়নি, এই পণ্যের প্রথম রিভিউ আপনি দিন",
-  },
-  en: {
-    additional: "Additional Information",
-    reviews: "Reviews",
-    noAdditional: "No additional information.",
-    noReviews: "No Review found, Be the first to review this product",
-  },
-};
-
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params;
   if (!(await isLocale(lang))) return {};
@@ -131,8 +116,6 @@ export default async function ProductPage({ params }) {
     getReviews(id, lang),
   ]);
 
-  const tx = tabText[lang] ?? tabText.en;
-
   const tabs = [
     ...(product.description
       ? [
@@ -148,25 +131,27 @@ export default async function ProductPage({ params }) {
           },
         ]
       : []),
-    {
-      id: "additional",
-      label: t.product.additionalInformation ?? tx.additional,
-      content: attributes.length ? (
-        <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3">
-          {attributes.map((a) => (
-            <div key={a.code} className="contents">
-              <dt className="font-medium text-heading">{a.label}</dt>
-              <dd>{a.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p>{tx.noAdditional}</p>
-      ),
-    },
+    ...(attributes.length
+      ? [
+          {
+            id: "additional",
+            label: t.product.additionalInformation,
+            content: (
+              <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3">
+                {attributes.map((a) => (
+                  <div key={a.code} className="contents">
+                    <dt className="font-medium text-heading">{a.label}</dt>
+                    <dd>{a.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ),
+          },
+        ]
+      : []),
     {
       id: "reviews",
-      label: t.product.reviews ?? tx.reviews,
+      label: t.product.reviews,
       content: reviews.length ? (
         <ul className="space-y-6">
           {reviews.map((r, i) => (
@@ -188,7 +173,7 @@ export default async function ProductPage({ params }) {
           ))}
         </ul>
       ) : (
-        <p className="py-10 text-center text-lg">{tx.noReviews}</p>
+        <p className="py-10 text-center text-lg">{t.product.noReviews}</p>
       ),
     },
   ];
