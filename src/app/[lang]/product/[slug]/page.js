@@ -1,6 +1,8 @@
 import { ContactProduct } from "@/components/ContactWidget";
 import ProductActions from "@/components/ProductActions";
 import ProductGallery from "@/components/ProductGallery";
+import ProductTabs from "@/components/ProductTabs";
+import TrustBadges from "@/components/TrustBadges";
 import { bagistoFetch } from "@/lib/bagisto";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import {
@@ -28,6 +30,56 @@ async function getProduct(id, lang) {
     throw error;
   }
 }
+
+function asList(json) {
+  return Array.isArray(json) ? json : json?.member || [];
+}
+
+// "Additional Information": the attributes Bagisto shows on the product page (tinymind-headless endpoint).
+// "Additional Information" list and the trust strip texts (tinymind-headless endpoint).
+async function getProductExtras(id, lang) {
+  try {
+    const res = await fetch(
+      `${process.env.BAGISTO_URL}/api/tinymind/product-attributes/${id}?lang=${lang}`,
+      { next: { revalidate: 60 } },
+    );
+    if (!res.ok) return { attributes: [], trust: null };
+    const json = await res.json();
+    return {
+      attributes: Array.isArray(json.attributes) ? json.attributes : [],
+      trust: json.trust ?? null,
+    };
+  } catch (error) {
+    console.error("product attributes failed", error.message);
+    return { attributes: [], trust: null };
+  }
+}
+
+async function getReviews(id, lang) {
+  try {
+    return asList(
+      await bagistoFetch(`/products/${id}/reviews`, { locale: lang }),
+    );
+  } catch (error) {
+    console.error("product reviews failed", error.status ?? "", error.message);
+    return [];
+  }
+}
+
+const tabText = {
+  bn: {
+    additional: "অতিরিক্ত তথ্য",
+    reviews: "রিভিউ",
+    noAdditional: "কোনো অতিরিক্ত তথ্য নেই।",
+    noReviews: "কোনো রিভিউ পাওয়া যায়নি, এই পণ্যের প্রথম রিভিউ আপনি দিন",
+  },
+  en: {
+    additional: "Additional Information",
+    reviews: "Reviews",
+    noAdditional: "No additional information.",
+    noReviews: "No Review found, Be the first to review this product",
+  },
+};
 
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params;
@@ -73,6 +125,73 @@ export default async function ProductPage({ params }) {
   if (decodeSlug(slug) !== canonical) {
     redirect(`/${lang}/product/${encodeURIComponent(canonical)}`);
   }
+
+  const [{ attributes, trust }, reviews] = await Promise.all([
+    getProductExtras(id, lang),
+    getReviews(id, lang),
+  ]);
+
+  const tx = tabText[lang] ?? tabText.en;
+
+  const tabs = [
+    ...(product.description
+      ? [
+          {
+            id: "description",
+            label: t.product.description,
+            content: (
+              <div
+                className={richText}
+                dangerouslySetInnerHTML={{ __html: product.description }}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "additional",
+      label: t.product.additionalInformation ?? tx.additional,
+      content: attributes.length ? (
+        <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-8 gap-y-3">
+          {attributes.map((a) => (
+            <div key={a.code} className="contents">
+              <dt className="font-medium text-heading">{a.label}</dt>
+              <dd>{a.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>{tx.noAdditional}</p>
+      ),
+    },
+    {
+      id: "reviews",
+      label: t.product.reviews ?? tx.reviews,
+      content: reviews.length ? (
+        <ul className="space-y-6">
+          {reviews.map((r, i) => (
+            <li key={r.id ?? i} className="border-b border-subtle pb-6">
+              <p className="font-semibold text-heading">
+                {r.name}
+                {Number(r.rating) > 0 && (
+                  <span
+                    className="ml-3 text-yellow-500"
+                    aria-label={`${r.rating} / 5`}
+                  >
+                    {"★".repeat(Math.min(5, Math.round(Number(r.rating))))}
+                  </span>
+                )}
+              </p>
+              {r.title && <p className="mt-1 font-medium">{r.title}</p>}
+              {r.comment && <p className="mt-1">{r.comment}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-10 text-center text-lg">{tx.noReviews}</p>
+      ),
+    },
+  ];
 
   const images = productImages(product);
   const onSale = isOnSale(product);
@@ -146,6 +265,8 @@ export default async function ProductPage({ params }) {
             />
           )}
 
+          <TrustBadges trust={trust} lang={lang} />
+
           <p className="mt-5 flex items-baseline gap-3">
             {onSale && (
               <span className="text-lg line-through">
@@ -172,19 +293,7 @@ export default async function ProductPage({ params }) {
         </div>
       </div>
 
-      {product.description && (
-        <section className="mt-12">
-          <div className="flex justify-center rounded-lg bg-secondary">
-            <h2 className="border-b-2 border-brand px-8 py-3 text-lg font-semibold text-heading">
-              {t.product.description}
-            </h2>
-          </div>
-          <div
-            className={`pt-8 ${richText}`}
-            dangerouslySetInnerHTML={{ __html: product.description }}
-          />
-        </section>
-      )}
+      <ProductTabs tabs={tabs} />
 
       <script
         type="application/ld+json"
