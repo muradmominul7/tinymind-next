@@ -119,25 +119,23 @@ export default function CartWidget({ lang, labels }) {
         >
           <span className="flex flex-col items-center bg-accent px-1 py-1.5 text-heading">
             <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
               viewBox="0 0 24 24"
-              width="22"
-              height="22"
               fill="none"
-              stroke="currentColor"
+              stroke="#000"
               strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
             >
-              <path d="M3 4h2l2.4 11h10.2l2-8H6.2" />
-              <circle cx="9" cy="19" r="1.4" />
-              <circle cx="17" cy="19" r="1.4" />
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
             </svg>
-            <span className="text-[11px] font-bold leading-tight">
+            <span className="text-[11px] font-medium leading-tight text-black">
               {shownCount} {labels.items}
             </span>
           </span>
-          <span className="block px-1 py-1.5 text-[11px] font-bold leading-tight text-brand">
+          <span className="block px-1 py-1.5 text-[11px] font-medium leading-tight text-black">
             {formatPrice(total, lang)}
           </span>
         </button>
