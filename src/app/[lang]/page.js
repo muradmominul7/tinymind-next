@@ -2,12 +2,36 @@ import HomeSections from "@/components/HomeSections";
 import ProductCard from "@/components/ProductCard";
 import { bagistoList } from "@/lib/bagisto";
 import { getHomeSections } from "@/lib/home";
+import LandingView from "@/components/landing/LandingView";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { getLandingPage } from "@/lib/landing";
 import { notFound } from "next/navigation";
+
+// /{slug} (not a language) is a landing page, see the first branch of layout.js.
+export async function generateMetadata({ params }) {
+  const { lang } = await params;
+  if (await isLocale(lang)) return {};
+
+  const page = await getLandingPage(lang);
+  if (!page) return {};
+
+  return {
+    title: page.meta_title || page.title,
+    description: page.meta_description || undefined,
+    openGraph: page.og_image ? { images: [page.og_image] } : undefined,
+  };
+}
 
 export default async function Home({ params }) {
   const { lang } = await params;
-  if (!(await isLocale(lang))) notFound();
+
+  if (!(await isLocale(lang))) {
+    const landing = await getLandingPage(lang);
+    if (!landing) notFound();
+
+    return <LandingView page={landing} />;
+  }
+
   const t = await getDictionary(lang);
 
   // The home page the shop owner built in the Bagisto admin (Appearance).

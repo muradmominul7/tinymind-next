@@ -11,6 +11,7 @@ import {
   getLocaleSettings,
   isLocale,
 } from "@/lib/i18n";
+import { getLandingPage } from "@/lib/landing";
 import { getSocialProofTexts } from "@/lib/social-proof";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
@@ -76,7 +77,29 @@ export async function generateMetadata({ params }) {
 
 export default async function RootLayout({ children, params }) {
   const { lang } = await params;
-  if (!(await isLocale(lang))) notFound();
+
+  if (!(await isLocale(lang))) {
+    // /{slug} is not a language: it may be a landing page (built in Bagisto admin > Landing Pages).
+    // A landing page has its own bare layout, without header, footer, cart or contact widget.
+    const landing = await getLandingPage(lang);
+    if (!landing) notFound();
+
+    return (
+      <html
+        lang={landing.locale}
+        className={`${baloo.variable} ${inter.variable} ${hind.variable}`}
+      >
+        <head>
+          {/* The page content comes from the admin editor and uses Tailwind classes, so the Tailwind script
+              is loaded here (render-blocking on purpose: the page must not flash unstyled). Same as the old page. */}
+          {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+          <script src="https://cdn.tailwindcss.com" />
+        </head>
+        <body className="min-h-screen antialiased">{children}</body>
+      </html>
+    );
+  }
+
   const t = await getDictionary(lang);
   const { locales } = await getLocaleSettings();
   const contact = await getContactWidget(lang);
