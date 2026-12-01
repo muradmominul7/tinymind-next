@@ -1,5 +1,7 @@
+import HomeSections from "@/components/HomeSections";
 import ProductCard from "@/components/ProductCard";
 import { bagistoList } from "@/lib/bagisto";
+import { getHomeSections } from "@/lib/home";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 
@@ -8,6 +10,19 @@ export default async function Home({ params }) {
   if (!(await isLocale(lang))) notFound();
   const t = await getDictionary(lang);
 
+  // The home page the shop owner built in the Bagisto admin (Appearance).
+  const sections = await getHomeSections(lang);
+
+  if (sections.length) {
+    return (
+      <>
+        <h1 className="sr-only">{t.home.title}</h1>
+        <HomeSections sections={sections} lang={lang} t={t} />
+      </>
+    );
+  }
+
+  // Nothing published in the admin yet (or the backend is unreachable): the plain product grid as before.
   const { items } = await bagistoList("/products?per_page=12", {
     locale: lang,
   });

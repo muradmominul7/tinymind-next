@@ -26,6 +26,8 @@
 body {
   background: var(--bg);
   color: var(--text);
+  /* Full-screen blocks (home banner) are 100vw wide, which includes the scrollbar; clip, never scroll sideways. */
+  overflow-x: clip;
 }
 
 /* Phase 3d: site width (1440px content) and font stacks. The font files are loaded in [lang]/layout.js. */
@@ -282,4 +284,82 @@ body {
 
 .hdr[data-compact="true"] .hdr-compact-cart {
   margin-left: 0.625rem;
+}
+
+/* Phase 5: home page blocks written in the Bagisto admin (Static Content) */
+/* Blocks taken over from the old shop carry their own font-family (Poppins, DM Serif ...). Those fonts have no
+   Bengali, so the browser fell back to a system font. As on the old site, the site fonts win inside these blocks
+   (icon fonts are left alone). */
+[data-home-static] *:not([class*="icon-"]):not([class*="fa-"]) {
+  font-family: var(--font-inter), var(--font-hind), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+[data-home-static] :is(h1, h2, h3, h4):not([class*="icon-"]):not([class*="fa-"]) {
+  font-family: var(--font-baloo), var(--font-hind), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+/* Phase 5b: the old shop's blocks (Top Collections, offer strip, buttons) look as they did on the Blade shop. */
+/* Measured on the Blade shop's home page: text without its own color is black; h1/h2 are 600 and h3/h4 are 500
+   weight (a class that sets its own weight, like .overlay-text, still wins); the "primary-button" is the brand
+   color, 193 x 58 px, 12 px corners. */
+[data-home-static] {
+  color: #000;
+}
+
+[data-home-static] :is(h1, h2):not(.tm-keep) {
+  font-weight: 600;
+}
+
+[data-home-static] :is(h3, h4):not(.tm-keep) {
+  font-weight: 500;
+}
+
+[data-home-static] .primary-button {
+  display: inline-block;
+  padding: 17px 38px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #fff;
+  background: var(--brand);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+[data-home-static] .primary-button:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 767.98px) {
+  [data-home-static] .primary-button {
+    padding: 10px 16px;
+    font-size: 14px;
+    line-height: 20px;
+    border-radius: 8px;
+  }
+}
+
+/* Top Collections: the page already gives the 1440px content width, so the grid adds no side padding of its own
+   (the old CSS had 90px) and three cards fill the row (gap 32px), as on the Blade shop. On phones the old
+   two-per-row layout stays. */
+[data-home-static] .top-collection-grid {
+  padding-inline: 0;
+}
+
+@media (min-width: 769px) {
+  [data-home-static] .top-collection-grid {
+    gap: 32px;
+  }
+
+  [data-home-static] .top-collection-card {
+    flex: 0 0 calc((100% - 64px) / 3);
+  }
+
+  [data-home-static] .top-collection-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 }
