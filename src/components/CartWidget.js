@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 const EMPTY = { items: [], total: 0 };
+const HIDE_ON = /^\/[^/]+\/(cart|checkout)(\/|$)/;
 
 // The cart drawer (slides in from the right edge) and the floating cart at the right edge of the screen
 // (item count and cart amount). Both open from the same place and share one copy of the cart.
@@ -21,6 +22,8 @@ export default function CartWidget({ lang, labels }) {
   const [pending, start] = useTransition();
   const request = useRef(0);
   const closeRef = useRef(null);
+  const countRef = useRef(0); // আগের কাউন্ট, বাড়ল কি না বোঝার জন্য
+  const pathRef = useRef(pathname);
 
   const number = new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US");
   const items = snapshot?.items ?? [];
@@ -38,16 +41,26 @@ export default function CartWidget({ lang, labels }) {
 
   // First load: the count comes from the plain cookie; the amount is fetched only when the cart is not empty.
   // Afterwards every cart event (add, change, remove anywhere on the site) updates both.
+
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
+
   useEffect(() => {
     const match = document.cookie.match(/(?:^|; )cart_count=(\d+)/);
     const initial = match ? Number(match[1]) : 0;
+    countRef.current = initial;
     setCount(initial);
     if (initial > 0) refresh();
 
     const onChange = (event) => {
       const next = Number(event.detail) || 0;
+      const prev = countRef.current;
+      countRef.current = next;
       setCount(next);
       if (next > 0) {
+        // পণ্য যোগ হলে ড্রয়ার স্বয়ংক্রিয়ভাবে খুলবে
+        if (next > prev && !HIDE_ON.test(pathRef.current || "")) setOpen(true);
         refresh();
       } else {
         request.current += 1;
@@ -101,7 +114,9 @@ export default function CartWidget({ lang, labels }) {
 
   const close = () => setOpen(false);
   const shownCount = number.format(count);
-  const hidePill = /^\/[^/]+\/(cart|checkout)(\/|$)/.test(pathname || "");
+
+  const hidePill = HIDE_ON.test(pathname || "");
+  const isEmpty = count === 0;
   const step =
     "px-3 py-1.5 text-lg leading-none text-brand disabled:opacity-40";
 
@@ -115,9 +130,15 @@ export default function CartWidget({ lang, labels }) {
             refresh();
           }}
           aria-label={`${labels.cart}: ${shownCount}`}
-          className="fixed right-0 top-1/2 z-20 w-14 -translate-y-1/2 overflow-hidden rounded-l-lg border border-r-0 border-subtle bg-white text-center shadow-lg"
+          className={`fixed right-0 top-1/2 z-20 -translate-y-1/2 overflow-hidden rounded-l-lg border border-r-0 border-subtle bg-white text-center shadow-lg transition-[width] duration-200 motion-reduce:transition-none ${
+            isEmpty ? "w-9" : "w-14"
+          }`}
         >
-          <span className="flex flex-col items-center bg-accent px-1 py-1.5 text-heading">
+          <span
+            className={`flex flex-col items-center bg-accent text-heading ${
+              isEmpty ? "py-2.5" : "px-.5 pb-.5 pt-2"
+            }`}
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="20"
@@ -131,13 +152,17 @@ export default function CartWidget({ lang, labels }) {
               <circle cx="20" cy="21" r="1"></circle>
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
             </svg>
-            <span className="text-[11px] font-medium leading-tight text-black">
-              {shownCount} {labels.items}
+            {!isEmpty && (
+              <span className="text-[11px] font-semibold leading-normal text-black">
+                {shownCount} {labels.items}
+              </span>
+            )}
+          </span>
+          {!isEmpty && (
+            <span className="block px-.5 py-.5 text-[11px] font-semibold leading-normal text-black">
+              {formatPrice(total, lang)}
             </span>
-          </span>
-          <span className="block px-1 py-1.5 text-[11px] font-medium leading-tight text-black">
-            {formatPrice(total, lang)}
-          </span>
+          )}
         </button>
       )}
 
