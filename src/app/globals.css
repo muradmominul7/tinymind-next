@@ -38,6 +38,7 @@ body {
 }
 
 @layer base {
+
   h1,
   h2,
   h3,
@@ -81,6 +82,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .hdr,
   .hdr-compact-cart {
     transition: none;
@@ -147,7 +149,7 @@ body {
   font-size: 0.8125rem;
 }
 
-.policy-updated + p {
+.policy-updated+p {
   text-align: center;
 }
 
@@ -362,4 +364,20 @@ body {
     width: 100%;
     height: auto;
   }
+}
+
+/* Phones: while the logo row is shown, the hidden compact cart / hamburger must not stick out of their
+   zero-width wrappers (that made the page 8px wider than the screen). */
+.hdr-compact-cart,
+.hdr-compact-menu {
+  overflow: hidden;
+}
+
+.hdr[data-compact="true"] .hdr-compact-cart,
+.hdr[data-compact="true"] .hdr-compact-menu {
+  overflow: visible;
+}
+
+html {
+  overflow-x: clip;
 }
