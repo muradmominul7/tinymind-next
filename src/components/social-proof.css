@@ -19,7 +19,7 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity .4s, transform .4s, visibility 0s linear .4s;
+  transition: opacity .4s, transform .4s, bottom .7s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear .4s;
 }
 
 .sp-toast.sp-show {
@@ -27,7 +27,7 @@
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity .4s, transform .4s, visibility 0s;
+  transition: opacity .4s, transform .4s, bottom .7s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
 }
 
 .sp-toast img {
@@ -61,7 +61,7 @@
 /* Product pages on phones: stay above the bottom of the screen where the product's bars can sit */
 @media (max-width: 767px) {
   .sp-toast.sp-product {
-    bottom: calc(80px + var(--sticky-bar-h, 0px));
+    bottom: calc(var(--sticky-bar-h, 70px) + 10px);
   }
 }
 

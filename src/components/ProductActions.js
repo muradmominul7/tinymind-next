@@ -41,13 +41,19 @@ export default function ProductActions({
     return () => observer.disconnect();
   }, []);
 
-  // Lets the floating widgets (contact, social proof) move up above the bar.
+  // Lets the floating widgets (contact, social proof) sit just above the bar.
+  // The variable exists only while the bar is visible.
   useEffect(() => {
     const root = document.documentElement;
-    const height =
-      stickyVisible && barRef.current ? barRef.current.offsetHeight : 0;
-    root.style.setProperty("--sticky-bar-h", `${height}px`);
-    return () => root.style.setProperty("--sticky-bar-h", "0px");
+    if (stickyVisible && barRef.current) {
+      root.style.setProperty(
+        "--sticky-bar-h",
+        `${barRef.current.offsetHeight}px`,
+      );
+    } else {
+      root.style.removeProperty("--sticky-bar-h");
+    }
+    return () => root.style.removeProperty("--sticky-bar-h");
   }, [stickyVisible]);
 
   function buyNow() {
@@ -134,7 +140,7 @@ export default function ProductActions({
         ref={barRef}
         aria-hidden={!stickyVisible}
         inert={!stickyVisible}
-        className={`fixed inset-x-0 bottom-0 z-30 border-t border-subtle bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.08)] transition-transform duration-300 motion-reduce:transition-none ${
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-subtle bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.08)] transition-transform duration-700 motion-reduce:transition-none ${
           stickyVisible ? "translate-y-0" : "translate-y-full"
         }`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

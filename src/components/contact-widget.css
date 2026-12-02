@@ -59,12 +59,13 @@
 
 .tmc-launcher {
   position: fixed;
-  bottom: calc(var(--tmc-bottom-desktop) + var(--sticky-bar-h, 0px));
+  bottom: calc(var(--sticky-bar-h, calc(var(--tmc-bottom-desktop) - 10px)) + 10px);
   z-index: var(--tmc-z);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--tmc-gap);
+  transition: bottom 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   line-height: 1
 }
 
@@ -331,7 +332,7 @@
 /* মোবাইল ভিউতে বাটনের সাইজ একটু ছোট */
 @media(max-width:767px) {
   .tmc-launcher {
-    bottom: calc(var(--tmc-bottom-mobile) + var(--sticky-bar-h, 0px))
+    bottom: calc(var(--sticky-bar-h, calc(var(--tmc-bottom-mobile) - 10px)) + 10px)
   }
 
   .tmc-main,
