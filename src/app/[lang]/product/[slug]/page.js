@@ -274,6 +274,10 @@ export default async function ProductPage({ params }) {
             lang={lang}
             labels={labels}
             disabled={!purchasable}
+            name={product.name}
+            image={images[0]}
+            priceText={formatPrice(price, lang)}
+            oldPriceText={onSale ? formatPrice(product.price, lang) : null}
           />
         </div>
       </div>

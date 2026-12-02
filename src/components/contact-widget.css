@@ -59,7 +59,7 @@
 
 .tmc-launcher {
   position: fixed;
-  bottom: var(--tmc-bottom-desktop);
+  bottom: calc(var(--tmc-bottom-desktop) + var(--sticky-bar-h, 0px));
   z-index: var(--tmc-z);
   display: flex;
   flex-direction: column;
@@ -331,7 +331,7 @@
 /* মোবাইল ভিউতে বাটনের সাইজ একটু ছোট */
 @media(max-width:767px) {
   .tmc-launcher {
-    bottom: var(--tmc-bottom-mobile)
+    bottom: calc(var(--tmc-bottom-mobile) + var(--sticky-bar-h, 0px))
   }
 
   .tmc-main,

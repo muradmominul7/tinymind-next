@@ -61,11 +61,12 @@
 /* Product pages on phones: stay above the bottom of the screen where the product's bars can sit */
 @media (max-width: 767px) {
   .sp-toast.sp-product {
-    bottom: 80px;
+    bottom: calc(80px + var(--sticky-bar-h, 0px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .sp-toast,
   .sp-toast.sp-show {
     transition: none;
