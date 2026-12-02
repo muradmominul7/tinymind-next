@@ -49,7 +49,7 @@ export default async function CategoryRow({ section, lang }) {
         {items.map((item, index) => {
           const card = (
             <>
-              <span className="mt-2 flex aspect-square w-[82%] items-center justify-center overflow-hidden rounded-full bg-[#f8fcfc] md:mt-[7px] md:h-[134px] md:w-[134px]">
+              <span className="mt-2 flex aspect-square w-[82%] items-center justify-center overflow-hidden rounded-full bg-[#f8fcfc] md:mt-3 md:h-[120px] md:w-[120px]">
                 {item.image && (
                   <img
                     src={item.image}
@@ -60,12 +60,12 @@ export default async function CategoryRow({ section, lang }) {
                   />
                 )}
               </span>
-              <span className="mt-2 line-clamp-2 min-h-[52px] px-1.5 pb-3 text-center text-sm font-medium leading-5 text-heading md:mt-2.5 md:min-h-0 md:px-2 md:pb-0 md:text-base">
+              <span className="mt-2 line-clamp-2 min-h-[52px] px-1.5 pb-3 text-center text-sm font-medium leading-5 text-heading md:mt-2 md:min-h-[20px] md:px-2 md:pb-4 md:text-base">
                 {item.name}
               </span>
             </>
           );
-          const className = `flex w-full flex-col items-center rounded-2xl md:h-[208px] md:w-[148px] ${
+          const className = `flex w-full flex-col items-center rounded-2xl md:w-[140px] ${
             TINTS[index % TINTS.length]
           }`;
 
