@@ -95,7 +95,7 @@ export default function MenuDrawer({ lang, labels, items }) {
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className="block px-1 py-3 text-base text-heading hover:text-brand-alt"
+                    className="block px-1 py-3 text-base text-heading font-medium hover:text-brand-alt"
                   >
                     {item.name}
                   </Link>
