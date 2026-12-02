@@ -19,6 +19,7 @@ import {
 import { linkOrderToCustomer } from "@/lib/customer";
 import { districtByCode } from "@/lib/districts";
 import { isLocale } from "@/lib/i18n";
+import { saveOrderTracking } from "@/lib/order-tracking";
 import { cookies } from "next/headers";
 
 const PAYMENT_METHOD = "cashondelivery"; // the only payment method for now
@@ -142,6 +143,9 @@ export async function placeOrder({ lang, name, phone, district, address }) {
 
     // A signed-in customer: attach the order to the account (a guest order is left as it is).
     await linkOrderToCustomer(order?.orderId ?? order?.id);
+
+    // Browser data for the Purchase event that is sent later, when the order is confirmed by phone.
+    await saveOrderTracking({ orderId: order?.orderId ?? order?.id, lang });
 
     const orderNo = order?.incrementId ?? null;
 

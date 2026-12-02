@@ -35,6 +35,7 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
       doneLabel={t.cart.added}
       errorLabel={t.cart.error}
       disabled={p.isSaleable === false}
+      track={{ sku: p.sku ?? String(p.id), name: p.name, price: onSale ? p.specialPrice : p.price }}
       className={buttonClass}
     />
   ) : (

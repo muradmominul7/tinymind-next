@@ -35,6 +35,16 @@ export default async function CheckoutPage({ params }) {
   const summary = {
     subtotal: Number(cart.subtotal) || 0,
     discount: Number(cart.discountAmount) || 0,
+    // For the Meta Pixel / GA4 InitiateCheckout event.
+    trackItems: lines.map((line) => {
+      const quantity = Number(line.quantity) || 1;
+      return {
+        sku: String(line.sku ?? line.productId ?? line.id),
+        name: line.name,
+        price: Number(line.price) || (Number(line.total) || 0) / quantity,
+        quantity,
+      };
+    }),
     items: lines.map((line) => ({
       id: line.id,
       name: line.name,

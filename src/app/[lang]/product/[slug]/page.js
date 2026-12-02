@@ -1,5 +1,6 @@
 import { ContactProduct } from "@/components/ContactWidget";
 import ProductActions from "@/components/ProductActions";
+import TrackView from "@/components/TrackView";
 import ProductGallery from "@/components/ProductGallery";
 import ProductTabs from "@/components/ProductTabs";
 import TrustBadges from "@/components/TrustBadges";
@@ -199,6 +200,14 @@ export default async function ProductPage({ params }) {
     inStock &&
     (!product.type || product.type === "simple" || product.type === "virtual");
 
+  // For the Meta Pixel / GA4 events of this product (ViewContent, AddToCart).
+  const trackItem = {
+    sku: product.sku,
+    name: product.name,
+    price: Number(price) || 0,
+    quantity: 1,
+  };
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -236,6 +245,7 @@ export default async function ProductPage({ params }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <ContactProduct name={product.name} />
+        <TrackView item={trackItem} />
         <ProductGallery images={images} name={product.name} />
 
         <div>
@@ -278,6 +288,7 @@ export default async function ProductPage({ params }) {
             image={images[0]}
             priceText={formatPrice(price, lang)}
             oldPriceText={onSale ? formatPrice(product.price, lang) : null}
+            track={trackItem}
           />
         </div>
       </div>

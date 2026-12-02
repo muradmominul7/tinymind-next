@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { addToCart } from "@/actions/cart";
 import { announceCart } from "@/lib/cart-events";
+import { trackAddToCart } from "@/lib/tracking-client";
 
 export default function AddToCartButton({
   productId,
@@ -13,6 +14,7 @@ export default function AddToCartButton({
   errorLabel,
   className,
   disabled = false,
+  track,
 }) {
   const [pending, start] = useTransition();
   const [state, setState] = useState("idle");
@@ -20,7 +22,10 @@ export default function AddToCartButton({
   function onClick() {
     start(async () => {
       const result = await addToCart({ productId, quantity, lang });
-      if (result.ok) announceCart(result.count);
+      if (result.ok) {
+        announceCart(result.count);
+        if (track) trackAddToCart([{ ...track, quantity }]);
+      }
       setState(result.ok ? "done" : "error");
       setTimeout(() => setState("idle"), 2000);
     });

@@ -2,6 +2,7 @@
 
 import { addToCart } from "@/actions/cart";
 import { announceCart } from "@/lib/cart-events";
+import { trackAddToCart } from "@/lib/tracking-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import AddToCartButton from "./AddToCartButton";
@@ -19,6 +20,7 @@ export default function ProductActions({
   image,
   priceText,
   oldPriceText,
+  track,
 }) {
   const router = useRouter();
   const [qty, setQty] = useState(1);
@@ -61,6 +63,7 @@ export default function ProductActions({
       const result = await addToCart({ productId, quantity: qty, lang });
       if (result.ok) {
         announceCart(result.count);
+        if (track) trackAddToCart([{ ...track, quantity: qty }]);
         router.push(`/${lang}/cart`);
       } else {
         setFailed(true);
@@ -108,6 +111,7 @@ export default function ProductActions({
             doneLabel={labels.added}
             errorLabel={labels.error}
             disabled={disabled}
+            track={track}
             className="flex-1 rounded-lg border border-brand px-6 py-3 font-semibold text-brand hover:bg-secondary disabled:opacity-40"
           />
 
@@ -176,6 +180,7 @@ export default function ProductActions({
               doneLabel={labels.added}
               errorLabel={labels.error}
               disabled={disabled}
+              track={track}
               className="h-11 rounded-lg border-2 border-brand text-sm font-semibold text-brand hover:bg-secondary disabled:opacity-40"
             />
             <button

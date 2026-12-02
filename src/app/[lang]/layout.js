@@ -3,6 +3,7 @@ import ContactWidget from "@/components/ContactWidget";
 import Footer from "@/components/Footer";
 import FooterGate from "@/components/FooterGate";
 import Header from "@/components/Header";
+import SiteTracking from "@/components/SiteTracking";
 import SocialProof from "@/components/SocialProof";
 import { getContactWidget } from "@/lib/contact-widget";
 import {
@@ -113,6 +114,7 @@ export default async function RootLayout({ children, params }) {
       className={`${baloo.variable} ${inter.variable} ${hind.variable}`}
     >
       <body className="min-h-screen bg-page text-body antialiased">
+        <SiteTracking />
         <Header lang={lang} t={t} />
         <main className="mx-auto w-full max-w-site px-4 py-6">{children}</main>
         <FooterGate>

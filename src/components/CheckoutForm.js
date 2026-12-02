@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { placeOrder, quoteDelivery } from "@/actions/checkout";
 import { announceCart } from "@/lib/cart-events";
-import { phoneProblem, validateCheckout } from "@/lib/checkout";
+import { normalizePhone, phoneProblem, validateCheckout } from "@/lib/checkout";
 import { formatPrice } from "@/lib/product";
+import { trackInitiateCheckout } from "@/lib/tracking-client";
 import { TruckIcon } from "./icons";
 
 // Colourful fields: teal border with a thicker bottom edge.
@@ -32,6 +33,7 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
   const [delivery, setDelivery] = useState({ status: "loading", price: 0 });
   const [pending, start] = useTransition();
   const latest = useRef("");
+  const checkoutTracked = useRef(false);
 
   const set = (field) => (event) => setValues((v) => ({ ...v, [field]: event.target.value }));
 
@@ -48,6 +50,16 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
     quote(values.district); // "" gives the default charge; a filled-in district gives its own
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // InitiateCheckout / begin_checkout once, as soon as the first digits of the phone number are in
+  // (same rule as the landing pages). A signed-in customer comes with the number filled in, so it fires at once.
+  useEffect(() => {
+    if (checkoutTracked.current) return;
+    if (normalizePhone(values.phone).replace(/\D/g, "").length < 5) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout(summary.trackItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.phone]);
 
   function onDistrict(event) {
     const district = event.target.value;
