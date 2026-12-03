@@ -1,0 +1,21 @@
+{
+  "notFound": {
+    "code": "404",
+    "title": "Page not found",
+    "text": "The page you are looking for may have been moved, or the address is wrong. Try the home page or the shop.",
+    "home": "Go to the home page",
+    "shop": "Go to the shop"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "text": "We cannot show this page right now. Please try again in a little while.",
+    "retry": "Try again",
+    "home": "Go to the home page"
+  },
+  "loading": {
+    "label": "Loading…"
+  },
+  "seo": {
+    "thankYouTitle": "Thank you"
+  }
+}

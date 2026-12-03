@@ -5,12 +5,13 @@ import { getHomeSections } from "@/lib/home";
 import LandingView from "@/components/landing/LandingView";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getLandingPage } from "@/lib/landing";
+import { sameRouteAlternates } from "@/lib/seo";
 import { notFound } from "next/navigation";
 
 // /{slug} (not a language) is a landing page, see the first branch of layout.js.
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  if (await isLocale(lang)) return {};
+  if (await isLocale(lang)) return { alternates: await sameRouteAlternates(lang) };
 
   const page = await getLandingPage(lang);
   if (!page) return {};

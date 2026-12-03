@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import CategoryBrowser from "@/components/CategoryBrowser";
 import ProductCard from "@/components/ProductCard";
 import { bagistoList } from "@/lib/bagisto";
-import { getCategory } from "@/lib/categories";
+import { getCategory, getCategoryPaths } from "@/lib/categories";
 import { formatNumber } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { buildAlternates, forPage } from "@/lib/seo";
 
 // The first value of each list is the default and is left out of the URL.
 const SORTS = ["created_at-desc", "created_at-asc", "price-asc", "price-desc"];
@@ -22,15 +23,30 @@ function parseId(slug) {
   return Number.isInteger(id) && id > 1 ? id : null;
 }
 
-export async function generateMetadata({ params }) {
+// A failed lookup here must never break the page: without metadata the page still opens, and the page
+// itself decides between "not found" (404) and "error" (error.js).
+export async function generateMetadata({ params, searchParams }) {
   const { lang, slug } = await params;
   const id = parseId(slug);
   if (!(await isLocale(lang)) || !id) return {};
 
-  const [category, t] = await Promise.all([getCategory(id, lang), getDictionary(lang)]);
-  const name = category?.translation?.name;
+  try {
+    const [category, t, query] = await Promise.all([
+      getCategory(id, lang),
+      getDictionary(lang),
+      searchParams,
+    ]);
+    const name = category?.translation?.name;
+    if (!name) return {};
 
-  return name ? { title: `${name} | ${t.site.name}` } : {};
+    const page = Math.max(1, Number.parseInt(query?.page, 10) || 1);
+    const alternates = await buildAlternates(await getCategoryPaths(category, lang), lang);
+
+    return { title: `${name} | ${t.site.name}`, alternates: forPage(alternates, page) };
+  } catch (error) {
+    console.error("CategoryPage: metadata failed", error.message);
+    return {};
+  }
 }
 
 export default async function CategoryPage({ params, searchParams }) {

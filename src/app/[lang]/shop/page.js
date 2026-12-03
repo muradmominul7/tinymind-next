@@ -7,6 +7,7 @@ import { bagistoList } from "@/lib/bagisto";
 import { getCategory } from "@/lib/categories";
 import { formatNumber } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { forPage, sameRouteAlternates } from "@/lib/seo";
 
 // Shop page: every product of the store at /{lang}/shop (no category chosen).
 // Sorting, page size, grid/list view, filters and paging work the same way as on the category page.
@@ -24,14 +25,20 @@ const ROOT_CATEGORY_ID = 1;
 const ID_LIST = /^\d+(,\d+)*$/;
 const OPEN_ENDED_MAX = 100000000;
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const { lang } = await params;
   if (!(await isLocale(lang))) return {};
 
   const t = await getDictionary(lang);
   const title = t.shop?.title; // from Bagisto (config/tinymind_texts.php: shop.title)
+  const query = await searchParams;
+  const page = Math.max(1, Number.parseInt(query?.page, 10) || 1);
 
-  return { title: title ? `${title} | ${t.site.name}` : t.site.name };
+  // Sort, page size, view and filters are not part of the canonical address; only the page number is.
+  return {
+    title: title ? `${title} | ${t.site.name}` : t.site.name,
+    alternates: forPage(await sameRouteAlternates(lang, "/shop"), page),
+  };
 }
 
 export default async function ShopPage({ params, searchParams }) {

@@ -5,6 +5,12 @@ export function productHref(lang, product) {
   return `/${lang}/product/${product.id}-${product.urlKey}`;
 }
 
+// The one address of a product in a language (canonical, hreflang, sitemap): percent-encoded, because
+// a url key may be Bengali. The product page redirects every other spelling to it.
+export function productCanonicalPath(lang, product) {
+  return `/${lang}/product/${encodeURIComponent(`${product.id}-${product.urlKey}`)}`;
+}
+
 function safeDecode(value) {
   try {
     return decodeURIComponent(value);

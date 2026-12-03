@@ -5,12 +5,14 @@ import ProductGallery from "@/components/ProductGallery";
 import ProductTabs from "@/components/ProductTabs";
 import TrustBadges from "@/components/TrustBadges";
 import { bagistoFetch } from "@/lib/bagisto";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getDictionary, getLocales, isLocale } from "@/lib/i18n";
+import { buildAlternates } from "@/lib/seo";
 import {
   decodeSlug,
   formatPrice,
   isOnSale,
   parseProductId,
+  productCanonicalPath,
   productImages,
   stripHtml,
 } from "@/lib/product";
@@ -67,30 +69,59 @@ async function getReviews(id, lang) {
   }
 }
 
+// { bn: "/bn/product/144-...", en: "/en/product/144-..." }: the product's address in each language
+// (the url key differs between languages). A language whose answer fails or has no url key is left out.
+async function getProductPaths(product, lang) {
+  const codes = await getLocales();
+  const found = await Promise.all(
+    codes.map(async (code) => {
+      try {
+        return [code, code === lang ? product : await getProduct(product.id, code)];
+      } catch (error) {
+        console.error("product paths failed", code, error.message);
+        return [code, null];
+      }
+    }),
+  );
+
+  return Object.fromEntries(
+    found.filter(([, p]) => p?.urlKey).map(([code, p]) => [code, productCanonicalPath(code, p)]),
+  );
+}
+
+// A failed lookup here must never break the page: without metadata the page still opens, and the page
+// itself decides between "not found" (404) and "error" (error.js).
 export async function generateMetadata({ params }) {
   const { lang, slug } = await params;
   if (!(await isLocale(lang))) return {};
   const id = parseProductId(slug);
   if (!id) return {};
 
-  const product = await getProduct(id, lang);
-  if (!product) return {};
+  try {
+    const product = await getProduct(id, lang);
+    if (!product) return {};
 
-  const description = stripHtml(
-    product.shortDescription || product.description,
-  ).slice(0, 160);
-  const image = productImages(product)[0];
+    const description = stripHtml(
+      product.shortDescription || product.description,
+    ).slice(0, 160);
+    const image = productImages(product)[0];
+    const alternates = await buildAlternates(await getProductPaths(product, lang), lang);
 
-  return {
-    title: product.name,
-    description,
-    openGraph: {
+    return {
       title: product.name,
       description,
-      type: "website",
-      ...(image ? { images: [image] } : {}),
-    },
-  };
+      alternates,
+      openGraph: {
+        title: product.name,
+        description,
+        type: "website",
+        ...(image ? { images: [image] } : {}),
+      },
+    };
+  } catch (error) {
+    console.error("ProductPage: metadata failed", error.message);
+    return {};
+  }
 }
 
 export default async function ProductPage({ params }) {

@@ -1,4 +1,5 @@
 import { bagistoFetch } from "./bagisto";
+import { getLocales } from "./i18n";
 
 function asList(json) {
   return Array.isArray(json) ? json : json?.member || [];
@@ -43,4 +44,35 @@ export async function getCategory(id, lang) {
 // the slug is only for readable URLs, so switching language never breaks the link.
 export function categoryHref(lang, category) {
   return `/${lang}/category/${category.id}${category.slug ? `-${category.slug}` : ""}`;
+}
+
+// The one address of a category in a language, for canonical, hreflang and the sitemap:
+// "/{lang}/category/{id}-{slug}", percent-encoded (a slug may be Bengali). Takes a category from the API
+// (slug in translation) or from getTopCategories (slug on the object).
+export function categoryCanonicalPath(lang, category) {
+  const slug = category.slug ?? category.translation?.slug;
+  const segment = slug ? `${category.id}-${slug}` : String(category.id);
+  return `/${lang}/category/${encodeURIComponent(segment)}`;
+}
+
+// { bn: "/bn/category/...", en: "/en/category/..." } for the languages in which the category exists.
+// A language whose answer fails is left out.
+export async function getCategoryPaths(category, lang) {
+  const codes = await getLocales();
+  const found = await Promise.all(
+    codes.map(async (code) => {
+      try {
+        return [code, code === lang ? category : await getCategory(category.id, code)];
+      } catch (error) {
+        console.error("getCategoryPaths", code, error.message);
+        return [code, null];
+      }
+    }),
+  );
+
+  return Object.fromEntries(
+    found
+      .filter(([, c]) => c?.translation?.name)
+      .map(([code, c]) => [code, categoryCanonicalPath(code, c)]),
+  );
 }

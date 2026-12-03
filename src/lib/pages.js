@@ -67,3 +67,57 @@ export async function getPage(urlKey, lang) {
 
   return null;
 }
+
+// Every CMS page of a language as { id, urlKey }: the same list (and the same limit) getPage searches,
+// so each address returned here really opens.
+export async function listPages(lang) {
+  const result = [];
+  let previousFirst = null;
+
+  for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+    const { items, totalPages } = await bagistoList(`/pages?page=${page}`, {
+      locale: lang,
+      revalidate: 300,
+    });
+
+    for (const item of items) {
+      const urlKey = item.translation?.urlKey;
+      if (urlKey && /^[a-z0-9-]{1,80}$/.test(urlKey)) {
+        result.push({ id: item._id ?? item.id, urlKey });
+      }
+    }
+
+    const firstId = items[0]?._id ?? null;
+    const lastPage = !items.length || (totalPages && page >= totalPages) || firstId === previousFirst;
+    if (lastPage) break;
+    previousFirst = firstId;
+  }
+
+  return result;
+}
+
+// { bn: "/bn/return-policy", en: "/en/return-policy" }: the same CMS page in each language
+// (its url key may differ between languages, the page id is what ties them together).
+export async function getPagePaths(urlKey, lang) {
+  const codes = await getLocales();
+  const lists = await Promise.all(
+    codes.map(async (code) => {
+      try {
+        return [code, await listPages(code)];
+      } catch (error) {
+        console.error("getPagePaths", code, error.message);
+        return [code, []];
+      }
+    }),
+  );
+
+  const current = lists.find(([code]) => code === lang)?.[1].find((p) => p.urlKey === urlKey);
+  if (!current) return { [lang]: `/${lang}/${urlKey}` };
+
+  const paths = {};
+  for (const [code, list] of lists) {
+    const match = code === lang ? current : list.find((p) => p.id === current.id);
+    if (match) paths[code] = `/${code}/${match.urlKey}`;
+  }
+  return paths;
+}

@@ -12,54 +12,11 @@ import {
   getLocaleSettings,
   isLocale,
 } from "@/lib/i18n";
+import { fontVariables } from "@/lib/fonts";
 import { getLandingPage } from "@/lib/landing";
+import { getSiteUrl } from "@/lib/seo";
 import { getSocialProofTexts } from "@/lib/social-proof";
-import localFont from "next/font/local";
-import { notFound } from "next/navigation";
 import "../globals.css";
-
-// Self-hosted fonts (files live in src/fonts). Roles: Baloo 2 = headings and navigation,
-// Inter = Latin text, Hind Siliguri = Bengali text (Inter has no Bengali, so the browser falls through to it).
-const baloo = localFont({
-  src: "../../fonts/Baloo2-Variable.woff2",
-  weight: "400 800",
-  variable: "--font-baloo",
-  display: "swap",
-});
-
-const inter = localFont({
-  src: "../../fonts/Inter-Variable.woff2",
-  weight: "100 900",
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const hind = localFont({
-  src: [
-    {
-      path: "../../fonts/HindSiliguri-Regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../fonts/HindSiliguri-Medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../../fonts/HindSiliguri-SemiBold.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "../../fonts/HindSiliguri-Bold.woff2",
-      weight: "700",
-      style: "normal",
-    },
-  ],
-  variable: "--font-hind",
-  display: "swap",
-});
 
 export async function generateStaticParams() {
   return (await getLocales()).map((lang) => ({ lang }));
@@ -67,10 +24,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  if (!(await isLocale(lang))) return {};
+  // Relative addresses in the metadata (canonical, hreflang, images) are resolved against the public site address.
+  const metadataBase = new URL(getSiteUrl());
+  if (!(await isLocale(lang))) return { metadataBase };
   const t = await getDictionary(lang);
 
   return {
+    metadataBase,
     title: t.site.title,
     description: t.site.description,
   };
@@ -83,12 +43,27 @@ export default async function RootLayout({ children, params }) {
     // /{slug} is not a language: it may be a landing page (built in Bagisto admin > Landing Pages).
     // A landing page has its own bare layout, without header, footer, cart or contact widget.
     const landing = await getLandingPage(lang);
-    if (!landing) notFound();
+
+    // Neither a language nor a landing page: the page below answers with notFound() (every page of this folder
+    // checks the language), so the visitor gets the 404 status and the not-found page. It is shown in a bare layout,
+    // because there is no language to build a header and footer from. (notFound() thrown here in the layout
+    // would not reach global-not-found.js, it ends in Next.js's plain default 404.)
+    if (!landing) {
+      const { defaultLocale } = await getLocaleSettings();
+
+      return (
+        <html lang={defaultLocale} className={fontVariables}>
+          <body className="min-h-screen bg-page text-body antialiased">
+            <main className="flex min-h-screen items-center justify-center">{children}</main>
+          </body>
+        </html>
+      );
+    }
 
     return (
       <html
         lang={landing.locale}
-        className={`${baloo.variable} ${inter.variable} ${hind.variable}`}
+        className={fontVariables}
       >
         <head>
           {/* The page content comes from the admin editor and uses Tailwind classes, so the Tailwind script
@@ -111,7 +86,7 @@ export default async function RootLayout({ children, params }) {
     <html
       lang={lang}
       dir={direction}
-      className={`${baloo.variable} ${inter.variable} ${hind.variable}`}
+      className={fontVariables}
     >
       <body className="min-h-screen bg-page text-body antialiased">
         <SiteTracking />

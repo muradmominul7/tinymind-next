@@ -1,13 +1,17 @@
 import { notFound } from "next/navigation";
 import ContactForm from "@/components/ContactForm";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { sameRouteAlternates } from "@/lib/seo";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
   if (!(await isLocale(lang))) return {};
   const t = await getDictionary(lang);
 
-  return { title: `${t.contact.title} | ${t.site.name}` };
+  return {
+    title: `${t.contact.title} | ${t.site.name}`,
+    alternates: await sameRouteAlternates(lang, "/contact"),
+  };
 }
 
 export default async function ContactPage({ params }) {
