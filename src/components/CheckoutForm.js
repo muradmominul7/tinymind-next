@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { placeOrder, quoteDelivery } from "@/actions/checkout";
 import { announceCart } from "@/lib/cart-events";
-import { normalizePhone, phoneProblem, validateCheckout } from "@/lib/checkout";
+import { emailProblem, normalizePhone, phoneProblem, validateCheckout } from "@/lib/checkout";
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
 import { TruckIcon } from "./icons";
@@ -27,6 +27,11 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
     address: initial?.address ?? "",
   });
   const [phoneTouched, setPhoneTouched] = useState(false);
+  // A signed-in customer with a real e-mail on the account is not asked: that address is used.
+  const knownEmail = initial?.email ?? "";
+  const [wantsEmail, setWantsEmail] = useState(false);
+  const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [agree, setAgree] = useState(true);
   const [consentError, setConsentError] = useState(false);
   const [failed, setFailed] = useState(null);
@@ -69,18 +74,27 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
 
   // Warns while typing about mistakes typing more cannot fix; reports an unfinished number once the field is left.
   const phoneIssue = phoneProblem(values.phone, phoneTouched);
+  const emailIssue = wantsEmail && !knownEmail ? emailProblem(email, emailTouched) : null;
 
-  // Only the phone number and the terms checkbox can stop the order.
-  // Name, district and address are asked for but never block it.
+  // Only the phone number and the terms checkbox can stop the order (and the e-mail, but only when the
+  // customer ticked the box to give one). Name, district and address are asked for but never block it.
   function onSubmit(event) {
     event.preventDefault();
     setPhoneTouched(true);
+    setEmailTouched(true);
     setFailed(null);
     setConsentError(!agree);
-    if (!agree || Object.keys(validateCheckout(values)).length) return;
+
+    const emailToSend = knownEmail || (wantsEmail ? email.trim() : "");
+    const problems = validateCheckout({
+      phone: values.phone,
+      email: emailToSend,
+      wantsEmail: wantsEmail && !knownEmail,
+    });
+    if (!agree || Object.keys(problems).length) return;
 
     start(async () => {
-      const result = await placeOrder({ lang, ...values });
+      const result = await placeOrder({ lang, ...values, email: emailToSend });
       if (result.ok) {
         announceCart(0);
         const query = result.orderNo ? `?o=${encodeURIComponent(result.orderNo)}` : "";
@@ -182,6 +196,50 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
             className={input}
           />
         </div>
+
+        {/* A copy of the order by e-mail is optional: the box is off, and the e-mail field opens only when it is ticked. */}
+        {!knownEmail && (
+          <div>
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={wantsEmail}
+                onChange={(e) => {
+                  setWantsEmail(e.target.checked);
+                  setEmailTouched(false);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+              />
+              <span>{labels.emailOptIn}</span>
+            </label>
+
+            {wantsEmail && (
+              <div className="mt-3">
+                <label htmlFor="co-email" className={label}>
+                  {labels.emailField}
+                  {star}
+                </label>
+                <input
+                  id="co-email"
+                  type="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onBlur={() => email && setEmailTouched(true)}
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  aria-invalid={Boolean(emailIssue)}
+                  className={input}
+                />
+                {emailIssue && (
+                  <p role="alert" className="mt-1 text-sm text-red-600">
+                    {labels.errors[emailIssue]}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <aside className="h-fit rounded-xl border border-subtle p-5">

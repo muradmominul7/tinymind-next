@@ -5,10 +5,13 @@ export const FIRST_NAME_FALLBACK = "Customer";
 export const LAST_NAME_FALLBACK = "-";
 export const ADDRESS_FALLBACK = "-";
 export const CITY_FALLBACK = "-";
-// The API will not create an order without an email address, but the form does not ask for one.
-// The visitor's phone number is used as the mailbox name. Mails sent to it go nowhere, so if you
-// ever want order e-mails, add an e-mail field to the form instead.
+// The API will not create an order without an email address. Most customers give none (they confirm by
+// phone), so the visitor's phone number is used as the mailbox name. No mail is ever sent to such an
+// address: tinymind-headless drops it before sending (App\Listeners\BlockPlaceholderEmails).
+// A customer who wants a copy of the order by e-mail ticks a box on the form and gives a real address.
 export const EMAIL_FALLBACK_DOMAIN = "nomail.com";
+// Made-up addresses use one of these domains. The older one stays in the list because earlier orders carry it.
+export const PLACEHOLDER_EMAIL_DOMAINS = [EMAIL_FALLBACK_DOMAIN, "noemail.tinymind.com.bd"];
 // A state the delivery rules do not know: the API then gives the default (highest) delivery charge.
 export const NO_DISTRICT_STATE = "N/A";
 
@@ -47,6 +50,30 @@ export function fallbackEmail(phone) {
   return `${normalizePhone(phone)}@${EMAIL_FALLBACK_DOMAIN}`;
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// True for the made-up addresses above.
+export function isPlaceholderEmail(value) {
+  const domain = String(value ?? "").trim().toLowerCase().split("@").pop();
+  return PLACEHOLDER_EMAIL_DOMAINS.includes(domain);
+}
+
+// What is wrong with an e-mail the customer typed, as a key of t.checkout.errors, or null.
+// Like the phone number, it is reported only once the field is left or the form is submitted (finished = true).
+export function emailProblem(value, finished = false) {
+  if (!finished) return null;
+  const s = String(value ?? "").trim();
+  if (!s) return "emailRequired";
+  if (!EMAIL.test(s) || isPlaceholderEmail(s)) return "emailInvalid";
+  return null;
+}
+
+// The e-mail the order is placed with: the customer's real one, or the made-up one built from the phone number.
+export function orderEmail(phone, email) {
+  const s = String(email ?? "").trim().toLowerCase();
+  return s && !emailProblem(s, true) ? s : fallbackEmail(phone);
+}
+
 // Bangladesh mobile: 01 + operator digit (3-9) + 8 digits
 export function isValidPhone(value) {
   return phoneProblem(value, true) === null;
@@ -68,10 +95,16 @@ export function splitName(name) {
 }
 
 // Only the phone number is required, everything else is optional.
+// The e-mail is checked only when the customer chose to give one (wantsEmail) or one is filled in.
 // Returns {} when fine, otherwise { field: "errorKey" } (the keys live in t.checkout.errors).
-export function validateCheckout({ phone }) {
+export function validateCheckout({ phone, email = "", wantsEmail = false }) {
   const errors = {};
   const phoneError = phoneProblem(phone, true);
   if (phoneError) errors.phone = phoneError;
+
+  if (wantsEmail || String(email ?? "").trim()) {
+    const emailError = emailProblem(email, true);
+    if (emailError) errors.email = emailError;
+  }
   return errors;
 }

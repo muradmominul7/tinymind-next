@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { bagistoFetch } from "./bagisto";
+import { isPlaceholderEmail } from "./checkout";
 
 // The customer token is a secret: it lives in an httpOnly cookie and is only used on the server.
 // "customer_session" is a plain cookie that holds just "1", so the header icon can choose between
@@ -133,7 +134,7 @@ export async function linkOrderToCustomer(orderId) {
   }
 }
 
-// What the checkout form starts with for a signed-in customer: name and mobile number from the profile,
+// What the checkout form starts with for a signed-in customer: name, mobile number and real e-mail (if any) from the profile,
 // district and address from the delivery place of the customer's latest order (tinymind-headless
 // POST /api/tinymind/checkout-defaults). Missing parts stay empty. Never throws: the checkout must always open.
 export async function getCheckoutDefaults(lang) {
@@ -171,9 +172,13 @@ export async function getCheckoutDefaults(lang) {
     .filter((part) => part && part !== "-")
     .join(" ");
 
+  // A real e-mail on the account is used for the order; a made-up one (<phone>@nomail.com) is not.
+  const email = String(profile?.email ?? "").trim();
+
   return {
     name,
     phone: String(profile?.phone ?? ""),
+    email: email && !isPlaceholderEmail(email) ? email : "",
     district: String(place?.district ?? ""),
     address: String(place?.address ?? ""),
   };

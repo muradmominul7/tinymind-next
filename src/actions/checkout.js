@@ -10,9 +10,9 @@ import {
 import {
   ADDRESS_FALLBACK,
   CITY_FALLBACK,
-  fallbackEmail,
   NO_DISTRICT_STATE,
   normalizePhone,
+  orderEmail,
   splitName,
   validateCheckout,
 } from "@/lib/checkout";
@@ -77,12 +77,13 @@ export async function quoteDelivery({ lang, district }) {
   }
 }
 
-export async function placeOrder({ lang, name, phone, district, address }) {
+export async function placeOrder({ lang, name, phone, district, address, email }) {
   if (!(await isLocale(lang))) return { ok: false, reason: "failed" };
   if (district && !districtByCode(district))
     return { ok: false, reason: "failed" };
 
-  const errors = validateCheckout({ phone });
+  // The e-mail is empty unless the customer chose to give one (or is signed in with a real one).
+  const errors = validateCheckout({ phone, email });
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const jar = await cookies();
@@ -98,7 +99,7 @@ export async function placeOrder({ lang, name, phone, district, address }) {
       {
         billingFirstName: first.slice(0, 100),
         billingLastName: last.slice(0, 100),
-        billingEmail: fallbackEmail(phone),
+        billingEmail: orderEmail(phone, email),
         billingPhoneNumber: normalizePhone(phone),
         billingAddress:
           String(address ?? "")

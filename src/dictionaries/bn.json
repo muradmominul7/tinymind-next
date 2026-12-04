@@ -70,9 +70,13 @@
       "phoneStart": "নম্বর ০১ দিয়ে শুরু হতে হবে",
       "phoneOperator": "০১ এর পরের অঙ্ক ৩ থেকে ৯ এর মধ্যে হতে হবে",
       "phoneTooLong": "নম্বরে ১১টির বেশি অঙ্ক হয়েছে",
-      "phoneShort": "নম্বরে ১১টি অঙ্ক দিতে হবে"
+      "phoneShort": "নম্বরে ১১টি অঙ্ক দিতে হবে",
+      "emailRequired": "ইমেইল ঠিকানা লিখুন",
+      "emailInvalid": "সঠিক ইমেইল ঠিকানা দিন (যেমন name@example.com)"
     },
     "optional": "ঐচ্ছিক",
+    "emailOptIn": "অর্ডারের তথ্য ইমেইলে পাঠান",
+    "emailField": "ইমেইল",
     "deliveryHint": "জেলা বাছলে ডেলিভারি চার্জ কমতে পারে",
     "consentBefore": "আমি সকল",
     "consentAnd": "ও",

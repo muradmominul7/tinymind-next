@@ -70,9 +70,13 @@
       "phoneStart": "The number must start with 01",
       "phoneOperator": "The digit after 01 must be between 3 and 9",
       "phoneTooLong": "The number has more than 11 digits",
-      "phoneShort": "The number needs 11 digits"
+      "phoneShort": "The number needs 11 digits",
+      "emailRequired": "Enter your email address",
+      "emailInvalid": "Enter a valid email address (e.g. name@example.com)"
     },
     "optional": "Optional",
+    "emailOptIn": "Send me order information",
+    "emailField": "Email",
     "deliveryHint": "Choose your district; the delivery charge may be lower",
     "consentBefore": "I agree to all",
     "consentAnd": "and",
