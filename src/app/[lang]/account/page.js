@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import ChangeEmailForm from "@/components/ChangeEmailForm";
-import ChangePasswordForm from "@/components/ChangePasswordForm";
-import ProfileForm from "@/components/ProfileForm";
+import AccountPageHeader from "@/components/AccountPageHeader";
+import ProfilePanel from "@/components/ProfilePanel";
 import { loadApi, pick, profileBirthDate, profileGender, profileName } from "@/lib/account";
 import { getAuthTexts } from "@/lib/auth-texts";
 import { isPlaceholderEmail } from "@/lib/checkout";
@@ -16,9 +15,6 @@ export async function generateMetadata({ params }) {
 
   return { title: (await getAuthTexts(lang)).account.title };
 }
-
-const card = "rounded-2xl border border-subtle bg-white p-5 shadow-sm";
-const notice = "mb-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800";
 
 export default async function AccountPage({ params, searchParams }) {
   const { lang } = await params;
@@ -36,57 +32,36 @@ export default async function AccountPage({ params, searchParams }) {
   const { account, common } = await getAuthTexts(lang);
   const profile = profileResult.error ? null : firstItem(profileResult.data);
 
-  const emailValue = pick(profile, "email");
-  const email = emailValue && !isPlaceholderEmail(emailValue) ? emailValue : null;
+  if (!profile) {
+    return (
+      <>
+        <AccountPageHeader title={account.profile} />
+        <p className="text-sm text-body">{account.profileFailed}</p>
+      </>
+    );
+  }
+
+  // A made-up e-mail (<number>@nomail.com) is never shown.
+  const emailValue = String(pick(profile, "email") ?? "").trim();
 
   const initial = {
-    name: profile ? profileName(profile) : "",
+    name: profileName(profile),
     phone: String(pick(profile, "phone") ?? ""),
-    gender: profile ? profileGender(profile) : "",
-    birthDate: profile ? profileBirthDate(profile) : "",
+    gender: profileGender(profile),
+    birthDate: profileBirthDate(profile),
+    email: emailValue && !isPlaceholderEmail(emailValue) ? emailValue : "",
   };
 
+  const notice = saved === "profile" || saved === "password" ? saved : emailNotice === "updated" ? "email" : null;
+
   return (
-    <>
-      <h1 className="text-2xl font-bold text-heading">{account.title}</h1>
-
-      <section className={card}>
-        <h2 className="mb-3 text-lg font-semibold text-heading">{account.profile}</h2>
-
-        {profileResult.error || !profile ? (
-          <p className="text-sm text-body">{account.profileFailed}</p>
-        ) : (
-          <>
-            {saved === "profile" && <p className={notice}>{account.profileSaved}</p>}
-            <ProfileForm lang={lang} labels={account} initial={initial} maxDate={new Date().toISOString().slice(0, 10)} />
-          </>
-        )}
-      </section>
-
-      {profile && (
-        <section className={card}>
-          <h2 className="mb-3 text-lg font-semibold text-heading">{account.emailTitle}</h2>
-
-          {emailNotice === "updated" && <p className={notice}>{account.emailUpdated}</p>}
-          {email ? (
-            <p className="mb-3 text-sm font-medium text-heading">{email}</p>
-          ) : (
-            <p className="mb-3 text-sm text-body">{account.addEmailNotice}</p>
-          )}
-
-          <ChangeEmailForm lang={lang} labels={account} common={common} hasEmail={Boolean(email)} />
-        </section>
-      )}
-
-      {profile && (
-        <section className={card}>
-          <h2 className="mb-3 text-lg font-semibold text-heading">{account.passwordTitle}</h2>
-
-          {saved === "password" && <p className={notice}>{account.passwordSaved}</p>}
-
-          <ChangePasswordForm lang={lang} labels={account} common={common} />
-        </section>
-      )}
-    </>
+    <ProfilePanel
+      lang={lang}
+      labels={account}
+      common={common}
+      initial={initial}
+      maxDate={new Date().toISOString().slice(0, 10)}
+      notice={notice}
+    />
   );
 }

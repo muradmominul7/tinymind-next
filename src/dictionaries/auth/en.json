@@ -105,7 +105,19 @@
     "deliveryAddress": "Delivery address",
     "noAddress": "The delivery address was not found.",
     "payment": "Payment method",
-    "orderFailed": "The order cannot be loaded right now."
+    "orderFailed": "The order cannot be loaded right now.",
+    "hello": "Hello!",
+    "home": "Home",
+    "notSet": "Not set",
+    "editProfile": "Edit",
+    "orderId": "Order ID",
+    "total": "Total",
+    "statusLabel": "Status",
+    "actions": "Actions",
+    "filter": "Filter",
+    "allStatuses": "All statuses",
+    "resultsCount": "{count} orders.",
+    "latestOnly": "Showing the latest {shown}."
   },
   "errors": {
     "required": "Please fill in every field.",

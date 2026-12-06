@@ -2,6 +2,7 @@
 
 import { defaultAddressAction, deleteAddressAction, saveAddressAction } from "@/actions/account";
 import { useActionState, useState } from "react";
+import { BigPinIcon } from "./account-icons";
 
 const field = "mt-1 block w-full rounded-lg border border-subtle bg-white px-3 py-2.5 text-body outline-none focus:border-brand";
 const small = "rounded-lg border border-subtle px-3 py-1.5 text-sm font-semibold text-heading hover:bg-secondary";
@@ -123,8 +124,8 @@ function DeleteAddress({ lang, labels, id }) {
 }
 
 // addresses: [{ id, name, phone, district (code), districtName, address, isDefault }], already in the order to show.
-// notice: "saved" | "deleted" | "default" | "failed" | null
-export default function AddressBook({ lang, labels, districts, addresses, notice }) {
+// title: the name of the page; notice: "saved" | "deleted" | "default" | "failed" | null
+export default function AddressBook({ lang, labels, title, districts, addresses, notice }) {
   const [mode, setMode] = useState(null); // null | "new" | an address id
 
   const message = {
@@ -136,6 +137,19 @@ export default function AddressBook({ lang, labels, districts, addresses, notice
 
   return (
     <div className="space-y-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-heading">{title}</h1>
+        {mode !== "new" && (
+          <button
+            type="button"
+            onClick={() => setMode("new")}
+            className="rounded-lg border border-subtle bg-white px-6 py-3 text-base font-medium text-brand hover:bg-secondary"
+          >
+            {labels.addAddress}
+          </button>
+        )}
+      </div>
+
       {message && (
         <p
           role="status"
@@ -147,7 +161,23 @@ export default function AddressBook({ lang, labels, districts, addresses, notice
         </p>
       )}
 
-      {addresses.length === 0 && mode !== "new" && <p className="text-sm text-body">{labels.noAddresses}</p>}
+      {mode === "new" && (
+        <AddressForm
+          lang={lang}
+          labels={labels}
+          districts={districts}
+          initial={{}}
+          forceDefault={addresses.length === 0}
+          onCancel={() => setMode(null)}
+        />
+      )}
+
+      {addresses.length === 0 && mode !== "new" && (
+        <div className="flex flex-col items-center gap-4 py-16 text-center">
+          <BigPinIcon className="text-slate-300" />
+          <p className="text-lg text-heading">{labels.noAddresses}</p>
+        </div>
+      )}
 
       <ul className="space-y-3">
         {addresses.map((item) =>
@@ -197,24 +227,6 @@ export default function AddressBook({ lang, labels, districts, addresses, notice
         )}
       </ul>
 
-      {mode === "new" ? (
-        <AddressForm
-          lang={lang}
-          labels={labels}
-          districts={districts}
-          initial={{}}
-          forceDefault={addresses.length === 0}
-          onCancel={() => setMode(null)}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setMode("new")}
-          className="rounded-lg bg-brand px-4 py-2.5 font-semibold text-white"
-        >
-          {labels.addAddress}
-        </button>
-      )}
     </div>
   );
 }

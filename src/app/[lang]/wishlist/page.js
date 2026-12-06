@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import AccountFrame from "@/components/AccountFrame";
+import AccountPageHeader from "@/components/AccountPageHeader";
 import ProductCard from "@/components/ProductCard";
+import { BigHeartIcon } from "@/components/account-icons";
 import { bagistoFetch } from "@/lib/bagisto";
 import { getAccountMenuTexts, getAuthTexts } from "@/lib/auth-texts";
 import { getCustomerToken } from "@/lib/customer";
@@ -68,29 +71,31 @@ export default async function WishlistPage({ params }) {
     (product) => product && product.status !== false
   );
 
+  // The wishlist sits in the same frame as the other account pages.
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold text-heading">{menu.wishlist}</h1>
+    <AccountFrame lang={lang}>
+      <AccountPageHeader title={menu.wishlist} />
 
       {failure ? (
         <p className="text-body">{auth.wishlist.failed}</p>
       ) : products.length === 0 ? (
-        <div>
-          <p className="text-body">{auth.wishlist.empty}</p>
+        <div className="flex flex-col items-center gap-4 py-16 text-center">
+          <BigHeartIcon className="text-slate-300" />
+          <p className="text-lg text-heading">{auth.wishlist.empty}</p>
           <Link
             href={`/${lang}`}
-            className="mt-4 inline-block rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt"
+            className="mt-2 inline-block rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt"
           >
             {t.cart.continue}
           </Link>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} lang={lang} t={t} />
           ))}
         </ul>
       )}
-    </div>
+    </AccountFrame>
   );
 }

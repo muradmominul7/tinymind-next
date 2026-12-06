@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -107,6 +108,8 @@ export async function updateProfileAction(_previous, formData) {
     return { ...keep, error: REJECTED.includes(failure.status) ? t.errors.profileInvalid : t.errors.server };
   }
 
+  // The "Hello" card in the frame shows the name: make it read the profile again.
+  revalidatePath(`/${lang}/account`, "layout");
   redirect(`/${lang}/account?saved=profile`);
 }
 

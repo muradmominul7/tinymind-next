@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import AccountPageHeader from "@/components/AccountPageHeader";
 import { idOf, loadApi, pick } from "@/lib/account";
 import { getAuthTexts } from "@/lib/auth-texts";
 import { getCustomerToken, listItems } from "@/lib/customer";
@@ -15,77 +16,112 @@ export async function generateMetadata({ params }) {
   return { title: (await getAuthTexts(lang)).account.orders };
 }
 
-export default async function OrdersPage({ params }) {
+const cell = "px-4 py-4 sm:px-6";
+const control = "rounded-lg border border-subtle bg-white px-3 py-2.5 text-sm text-heading outline-none focus:border-brand";
+
+// The orders of the customer as a table, with a filter on the status. Bagisto gives the latest 10 orders of the
+// chosen status (its order list has no search and no pages), so the page says so when there are more.
+export default async function OrdersPage({ params, searchParams }) {
   const { lang } = await params;
+  const { status: statusParam } = await searchParams;
   if (!(await isLocale(lang))) notFound();
 
   const token = await getCustomerToken();
   if (!token) redirect(`/${lang}/login`);
 
-  const result = await loadApi("/customer-orders", token, lang);
-  if (result.error?.status === 401) redirect(`/api/auth/reset?lang=${lang}`);
-
   const { account } = await getAuthTexts(lang);
 
+  // Only the statuses the storefront knows can be chosen ("fraud" reads the same as "canceled").
+  const statuses = Object.keys(account.statuses).filter((code) => code !== "fraud");
+  const status = statuses.includes(String(statusParam)) ? String(statusParam) : "";
+
+  const result = await loadApi(
+    status ? `/customer-orders?status=${encodeURIComponent(status)}` : "/customer-orders",
+    token,
+    lang
+  );
+  if (result.error?.status === 401) redirect(`/api/auth/reset?lang=${lang}`);
+
   const locale = lang === "bn" ? "bn-BD" : "en-US";
-  const orders = result.error
-    ? null
-    : listItems(result.data)
-        .slice()
-        .sort((a, b) => new Date(pick(b, "createdAt", "created_at") ?? 0) - new Date(pick(a, "createdAt", "created_at") ?? 0));
+  const time = (order) => new Date(pick(order, "createdAt", "created_at") ?? 0).getTime() || 0;
+  const orders = result.error ? null : listItems(result.data).slice().sort((a, b) => time(b) - time(a));
+  const total = orders ? Number(result.data?.totalItems ?? result.data?.["hydra:totalItems"] ?? orders.length) : 0;
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-heading">{account.orders}</h1>
+      <AccountPageHeader title={account.orders} />
 
-      <section className="rounded-2xl border border-subtle bg-white p-5 shadow-sm">
-        {orders === null ? (
-          <p className="text-sm text-body">{account.ordersFailed}</p>
-        ) : orders.length === 0 ? (
-          <p className="text-sm text-body">{account.noOrders}</p>
-        ) : (
-          <ul className="space-y-2">
-            {orders.map((order, index) => {
-              const id = idOf(order);
-              const created = new Date(pick(order, "createdAt", "created_at") ?? "");
-              const total = pick(order, "grandTotal", "grand_total", "baseGrandTotal");
-              const status = String(pick(order, "status") ?? "");
+      {orders === null ? (
+        <p className="text-sm text-body">{account.ordersFailed}</p>
+      ) : (
+        <>
+          <form method="get" action={`/${lang}/account/orders`} className="mb-4 flex flex-wrap items-center gap-3">
+            <p className="mr-auto text-sm text-body">
+              {account.resultsCount.replace("{count}", String(total))}
+              {total > orders.length && ` ${account.latestOnly.replace("{shown}", String(orders.length))}`}
+            </p>
 
-              const content = (
-                <>
-                  <div>
-                    <p className="font-semibold text-heading">
-                      {account.order} #{pick(order, "incrementId", "increment_id", "id")}
-                    </p>
-                    {!Number.isNaN(created.getTime()) && (
-                      <p className="text-sm text-body">{created.toLocaleDateString(locale)}</p>
-                    )}
-                  </div>
-                  <div className="text-right text-sm">
-                    {total !== null && <p className="font-semibold text-heading">{formatMoney(total, lang)}</p>}
-                    {status && <p className="text-body">{account.statuses[status.toLowerCase()] ?? status}</p>}
-                    {id && <p className="font-semibold text-brand">{account.viewDetails}</p>}
-                  </div>
-                </>
-              );
+            <select name="status" defaultValue={status} aria-label={account.statusLabel} className={control}>
+              <option value="">{account.allStatuses}</option>
+              {statuses.map((code) => (
+                <option key={code} value={code}>
+                  {account.statuses[code]}
+                </option>
+              ))}
+            </select>
 
-              const row = "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle p-3";
+            <button type="submit" className={`${control} font-medium hover:bg-secondary`}>
+              {account.filter}
+            </button>
+          </form>
 
-              return (
-                <li key={id || index}>
-                  {id ? (
-                    <Link href={`/${lang}/account/orders/${id}`} className={`${row} hover:bg-secondary`}>
-                      {content}
-                    </Link>
-                  ) : (
-                    <div className={row}>{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+          <div className="overflow-x-auto rounded-xl border border-subtle bg-white">
+            <table className="w-full min-w-[34rem] text-left text-sm">
+              <thead className="bg-secondary text-heading">
+                <tr>
+                  <th className={`${cell} font-medium`}>{account.orderId}</th>
+                  <th className={`${cell} font-medium`}>{account.placedOn}</th>
+                  <th className={`${cell} font-medium`}>{account.total}</th>
+                  <th className={`${cell} font-medium`}>{account.statusLabel}</th>
+                  <th className={`${cell} text-right font-medium`}>{account.actions}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.length === 0 ? (
+                  <tr className="border-t border-subtle">
+                    <td colSpan={5} className="px-4 py-6 text-center text-body">
+                      {account.noOrders}
+                    </td>
+                  </tr>
+                ) : (
+                  orders.map((order, index) => {
+                    const id = idOf(order);
+                    const created = new Date(pick(order, "createdAt", "created_at") ?? "");
+                    const amount = pick(order, "grandTotal", "grand_total", "baseGrandTotal");
+                    const code = String(pick(order, "status") ?? "").toLowerCase();
+
+                    return (
+                      <tr key={id || index} className="border-t border-subtle text-body">
+                        <td className={`${cell} font-medium text-heading`}>#{pick(order, "incrementId", "increment_id", "id")}</td>
+                        <td className={cell}>{Number.isNaN(created.getTime()) ? "" : created.toLocaleDateString(locale)}</td>
+                        <td className={cell}>{amount === null ? "" : formatMoney(amount, lang)}</td>
+                        <td className={cell}>{account.statuses[code] ?? code}</td>
+                        <td className={`${cell} text-right`}>
+                          {id && (
+                            <Link href={`/${lang}/account/orders/${id}`} className="font-semibold text-brand underline">
+                              {account.viewDetails}
+                            </Link>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </>
   );
 }

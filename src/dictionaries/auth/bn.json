@@ -105,7 +105,19 @@
     "deliveryAddress": "ডেলিভারির ঠিকানা",
     "noAddress": "ডেলিভারির ঠিকানা পাওয়া যায়নি।",
     "payment": "পেমেন্ট পদ্ধতি",
-    "orderFailed": "অর্ডারের তথ্য এখন আনা যাচ্ছে না।"
+    "orderFailed": "অর্ডারের তথ্য এখন আনা যাচ্ছে না।",
+    "hello": "হ্যালো!",
+    "home": "হোম",
+    "notSet": "দেওয়া নেই",
+    "editProfile": "সম্পাদনা",
+    "orderId": "অর্ডার আইডি",
+    "total": "মোট",
+    "statusLabel": "স্ট্যাটাস",
+    "actions": "অ্যাকশন",
+    "filter": "ফিল্টার",
+    "allStatuses": "সব স্ট্যাটাস",
+    "resultsCount": "মোট {count}টি অর্ডার।",
+    "latestOnly": "সর্বশেষ {shown}টি দেখানো হচ্ছে।"
   },
   "errors": {
     "required": "সব ঘর পূরণ করুন।",

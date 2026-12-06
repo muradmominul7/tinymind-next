@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import AccountPageHeader from "@/components/AccountPageHeader";
 import AddressBook from "@/components/AddressBook";
 import { addressLine, districtName, fullName, idOf, loadApi, pick } from "@/lib/account";
 import { getAccountMenuTexts, getAuthTexts } from "@/lib/auth-texts";
@@ -53,25 +54,25 @@ export default async function AddressesPage({ params, searchParams }) {
         .filter((item) => item.id)
         .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || Number(b.id) - Number(a.id));
 
-  return (
-    <>
-      <h1 className="text-2xl font-bold text-heading">{menu.addresses}</h1>
+  if (addresses === null) {
+    return (
+      <>
+        <AccountPageHeader title={menu.addresses} />
+        <p className="text-sm text-body">{account.addressesFailed}</p>
+      </>
+    );
+  }
 
-      <section className="rounded-2xl border border-subtle bg-white p-5 shadow-sm">
-        {addresses === null ? (
-          <p className="text-sm text-body">{account.addressesFailed}</p>
-        ) : (
-          // A new key on every visit, so a form that was open is closed again after saving.
-          <AddressBook
-            key={Date.now()}
-            lang={lang}
-            labels={account}
-            districts={districtOptions()}
-            addresses={addresses}
-            notice={["saved", "deleted", "default", "failed"].includes(done) ? done : null}
-          />
-        )}
-      </section>
-    </>
+  // A new key on every visit, so a form that was open is closed again after saving.
+  return (
+    <AddressBook
+      key={Date.now()}
+      lang={lang}
+      labels={account}
+      title={menu.addresses}
+      districts={districtOptions()}
+      addresses={addresses}
+      notice={["saved", "deleted", "default", "failed"].includes(done) ? done : null}
+    />
   );
 }
