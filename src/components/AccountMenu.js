@@ -10,7 +10,7 @@ const item =
   "block rounded-lg px-3 py-2 text-left text-base text-heading hover:bg-secondary";
 
 // The profile icon of the header. It opens a small menu:
-// signed in: "Welcome, <name>", Profile, Orders, Log out; signed out: Sign in and Sign up.
+// signed in: "Welcome, <name>", Profile, Addresses, Orders, Wishlist, Track order, Log out; signed out: Sign in and Sign up.
 // Whether someone is signed in comes from the plain "customer_session" cookie, so the header stays cached;
 // the name is asked from /api/auth/me the first time the menu opens.
 export default function AccountMenu({ lang, label, className, labels }) {
@@ -103,7 +103,15 @@ export default function AccountMenu({ lang, label, className, labels }) {
                 </Link>
                 <Link
                   role="menuitem"
-                  href={`/${lang}/account#orders`}
+                  href={`/${lang}/account/addresses`}
+                  onClick={close}
+                  className={item}
+                >
+                  {labels.addresses}
+                </Link>
+                <Link
+                  role="menuitem"
+                  href={`/${lang}/account/orders`}
                   onClick={close}
                   className={item}
                 >
@@ -116,6 +124,14 @@ export default function AccountMenu({ lang, label, className, labels }) {
                   className={item}
                 >
                   {labels.wishlist}
+                </Link>
+                <Link
+                  role="menuitem"
+                  href={`/${lang}/track-order`}
+                  onClick={close}
+                  className={item}
+                >
+                  {labels.trackOrder}
                 </Link>
                 <form action={logoutAction.bind(null, lang)}>
                   <button

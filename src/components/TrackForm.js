@@ -96,8 +96,9 @@ function Result({ lang, order, onAgain }) {
 }
 
 // Order number + phone. The result texts come from the backend (already in the right language).
-export default function TrackForm({ lang, labels }) {
-  const [values, setValues] = useState({ orderNumber: "", phone: "" });
+// initialOrder: an order number that is filled in from the link (for example from the account's order page).
+export default function TrackForm({ lang, labels, initialOrder = "" }) {
+  const [values, setValues] = useState({ orderNumber: initialOrder, phone: "" });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // idle | sending | failed
   const [problem, setProblem] = useState("");
