@@ -127,6 +127,14 @@ export default function AccountMenu({ lang, label, className, labels }) {
                 </Link>
                 <Link
                   role="menuitem"
+                  href={`/${lang}/account/rma`}
+                  onClick={close}
+                  className={item}
+                >
+                  {labels.rma}
+                </Link>
+                <Link
+                  role="menuitem"
                   href={`/${lang}/track-order`}
                   onClick={close}
                   className={item}

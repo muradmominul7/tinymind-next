@@ -48,6 +48,13 @@ export const TrackIcon = (p) => (
   </svg>
 );
 
+export const RmaIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </svg>
+);
+
 export const ChevronIcon = (p) => (
   <svg {...base} width={18} height={18} {...p}>
     <path d="m9 18 6-6-6-6" />
@@ -66,6 +73,7 @@ export const ICONS = {
   address: AddressIcon,
   orders: OrdersIcon,
   wishlist: WishlistIcon,
+  rma: RmaIcon,
   track: TrackIcon,
 };
 

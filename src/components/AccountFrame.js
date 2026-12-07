@@ -35,6 +35,7 @@ export default async function AccountFrame({ lang, children }) {
     { href: `/${lang}/account/addresses`, label: menu.addresses, icon: "address" },
     { href: `/${lang}/account/orders`, label: menu.orders, icon: "orders" },
     { href: `/${lang}/wishlist`, label: menu.wishlist, icon: "wishlist" },
+    { href: `/${lang}/account/rma`, label: menu.rma, icon: "rma" },
     { href: `/${lang}/track-order`, label: menu.trackOrder, icon: "track" },
   ];
 
