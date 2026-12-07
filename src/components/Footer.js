@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { getSocialLinks } from "@/lib/social-links";
+import NewsletterForm from "./NewsletterForm";
 import {
   DollarIcon,
+  FacebookIcon,
   HeadphonesIcon,
+  InstagramIcon,
   MailIcon,
   PackageIcon,
   PhoneIcon,
@@ -32,10 +36,26 @@ const featureIcons = {
   "icon-support": HeadphonesIcon,
 };
 
-const PHONE_HREF = "tel:09638977422";
+// The icons of the social media links; the addresses are FOOTER_*_URL in .env.local (lib/social-links.js).
+const socialIcons = {
+  facebook: FacebookIcon,
+  instagram: InstagramIcon,
+};
+
+// The call link is made from the phone number that the footer shows (which Bagisto holds), so the two never differ.
+// Bengali digits become ordinary digits for the link.
+function phoneHref(text) {
+  const number = String(text ?? "")
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+    .replace(/[^\d+]/g, "");
+  return number ? `tel:${number}` : null;
+}
 
 export default function Footer({ lang, t }) {
   const f = t.footer;
+  const n = f.newsletter;
+  const social = getSocialLinks();
+  const phone = phoneHref(f.phone);
   const year = new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US", {
     useGrouping: false,
   }).format(new Date().getFullYear());
@@ -60,10 +80,46 @@ export default function Footer({ lang, t }) {
       </div>
 
       <div className="bg-brand text-white">
+        {n && (
+          <div className="border-b border-white/15">
+            <div className="mx-auto flex max-w-site flex-col gap-4 px-4 py-6 md:flex-row md:items-center md:justify-between">
+              <div className="md:max-w-md">
+                <h2 className="text-lg font-semibold">{n.title}</h2>
+                <p className="mt-1 text-sm opacity-90">{n.text}</p>
+              </div>
+              <NewsletterForm lang={lang} labels={n} />
+            </div>
+          </div>
+        )}
+
         <div className="mx-auto grid max-w-site gap-8 px-4 py-10 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
             <img src="/footer-logo.svg" alt={f.brand} className="h-11 w-auto" />
             <p className="mt-4 max-w-md leading-7 opacity-90">{f.about}</p>
+
+            {social.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-sm font-semibold">{f.followUs}</p>
+                <ul className="flex gap-3">
+                  {social.map(({ key, url }) => {
+                    const Icon = socialIcons[key];
+                    return (
+                      <li key={key}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={f.social?.[key] ?? key}
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 transition-colors hover:border-accent hover:text-accent"
+                        >
+                          <Icon className="h-5 w-5" />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
 
           {columns.map((col) => (
@@ -90,10 +146,12 @@ export default function Footer({ lang, t }) {
               <PinIcon className="h-4 w-4 shrink-0" />
               {f.address}
             </span>
-            <a href={PHONE_HREF} className="flex items-center gap-2 hover:text-accent">
-              <PhoneIcon className="h-4 w-4 shrink-0" />
-              {f.phone}
-            </a>
+            {phone && (
+              <a href={phone} className="flex items-center gap-2 hover:text-accent">
+                <PhoneIcon className="h-4 w-4 shrink-0" />
+                {f.phone}
+              </a>
+            )}
             <a href={`mailto:${f.email}`} className="flex items-center gap-2 hover:text-accent">
               <MailIcon className="h-4 w-4 shrink-0" />
               {f.email}

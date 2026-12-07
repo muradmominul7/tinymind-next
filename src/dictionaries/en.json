@@ -33,7 +33,24 @@
   },
   "footer": {
     "links": {},
-    "features": []
+    "features": [],
+    "followUs": "Follow us",
+    "social": {
+      "facebook": "Facebook",
+      "instagram": "Instagram"
+    },
+    "newsletter": {
+      "title": "Get our latest offers",
+      "text": "Subscribe with your email to hear about new products and special offers first.",
+      "label": "Email address",
+      "placeholder": "Your email address",
+      "button": "Subscribe",
+      "sending": "Subscribing...",
+      "success": "Thank you! You are subscribed.",
+      "already": "This email is already subscribed.",
+      "errorEmail": "Enter a valid email address.",
+      "failed": "Something went wrong. Please try again."
+    }
   },
   "product": {
     "inStock": "In stock",
