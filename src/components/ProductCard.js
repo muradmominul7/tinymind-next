@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatPrice, isOnSale, productHref } from "@/lib/product";
 import AddToCartButton from "./AddToCartButton";
 import WishlistHeart from "./WishlistHeart";
+import Photo from "@/components/Photo";
 
 const buttonClass =
   "block w-full rounded-lg bg-brand py-2.5 text-center font-semibold text-white hover:bg-brand-alt disabled:opacity-60";
@@ -56,9 +57,12 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     return (
       <li className="group relative flex overflow-hidden rounded-xl border border-subtle bg-page">
         <Link href={href} className="block w-40 shrink-0 overflow-hidden sm:w-60">
-          <img
+          <Photo
             src={p.baseImageUrl}
             alt={p.name}
+            width={480}
+            height={480}
+            sizes="(min-width: 640px) 240px, 160px"
             className="aspect-square h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </Link>
@@ -79,9 +83,12 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     <li className="group relative flex flex-col overflow-hidden rounded-xl border border-subtle bg-page">
       <Link href={href} className="flex flex-1 flex-col">
         <div className="overflow-hidden">
-          <img
+          <Photo
             src={p.baseImageUrl}
             alt={p.name}
+            width={600}
+            height={600}
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
             className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </div>

@@ -22,6 +22,9 @@ export async function generateStaticParams() {
   return (await getLocales()).map((lang) => ({ lang }));
 }
 
+// Colour of the phone browser's address bar (same as the brand colour in globals.css).
+export const viewport = { themeColor: "#07335a" };
+
 export async function generateMetadata({ params }) {
   const { lang } = await params;
   // Relative addresses in the metadata (canonical, hreflang, images) are resolved against the public site address.

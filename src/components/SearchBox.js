@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatPrice, isOnSale } from "@/lib/product";
+import Photo from "@/components/Photo";
 
 const MIN_LENGTH = 2;
 
@@ -135,7 +136,7 @@ export default function SearchBox({ lang, labels }) {
                         i === active ? "bg-secondary" : ""
                       }`}
                     >
-                      {p.image && <img src={p.image} alt="" className="h-12 w-12 rounded-lg object-cover" />}
+                      {p.image && <Photo src={p.image} alt="" width={48} height={48} sizes="48px" className="h-12 w-12 rounded-lg object-cover" />}
                       <span className="line-clamp-2 min-w-0 flex-1 text-sm text-heading">{p.name}</span>
                       <span className="whitespace-nowrap text-sm font-semibold text-brand">
                         {formatPrice(isOnSale(p) ? p.specialPrice : p.price, lang)}

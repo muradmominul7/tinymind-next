@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/product";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import Photo from "@/components/Photo";
 
 const EMPTY = { items: [], total: 0 };
 const HIDE_ON = /^\/[^/]+\/(cart|checkout)(\/|$)/;
@@ -235,9 +236,12 @@ export default function CartWidget({ lang, labels }) {
                         onClick={close}
                         className="shrink-0"
                       >
-                        <img
+                        <Photo
                           src={item.image}
                           alt=""
+                          width={80}
+                          height={80}
+                          sizes="80px"
                           className="h-20 w-20 rounded-lg object-cover"
                         />
                       </Link>

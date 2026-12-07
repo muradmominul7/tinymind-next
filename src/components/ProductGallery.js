@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Photo from "@/components/Photo";
 
 const ZOOM = 2; // how much the picture grows while the mouse is over it
 
@@ -66,7 +67,7 @@ export default function ProductGallery({ images, name }) {
                   i === active ? "border-brand" : "border-subtle"
                 }`}
               >
-                <img src={src} alt="" className="h-20 w-20 object-cover" />
+                <Photo src={src} alt="" width={80} height={80} sizes="80px" className="h-20 w-20 object-cover" />
               </button>
             </li>
           ))}
@@ -88,11 +89,14 @@ export default function ProductGallery({ images, name }) {
                 zoom.on && i === active ? "cursor-zoom-in" : ""
               }`}
             >
-              <img
+              <Photo
                 src={src}
                 alt={i === 0 ? name : `${name} ${i + 1}`}
+                width={800}
+                height={800}
+                sizes="(min-width: 1024px) 1100px, 100vw"
+                preload={i === 0}
                 draggable={false}
-                loading={i === 0 ? "eager" : "lazy"}
                 className="block w-full select-none"
                 style={{
                   transform: `scale(${zoom.on && i === active ? ZOOM : 1})`,

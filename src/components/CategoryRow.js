@@ -1,6 +1,7 @@
 import ScrollRow from "@/components/ScrollRow";
 import { categoryHref, getTopCategories } from "@/lib/categories";
 import Link from "next/link";
+import Photo from "@/components/Photo";
 
 // Tinted background of each card; the three colors repeat, as on the old shop.
 const TINTS = ["bg-[#e2f3f3]", "bg-[#fff3ce]", "bg-[#e3eaf1]"];
@@ -51,10 +52,12 @@ export default async function CategoryRow({ section, lang }) {
             <>
               <span className="mt-2 flex aspect-square w-[82%] items-center justify-center overflow-hidden rounded-full bg-[#f8fcfc] md:mt-3 md:h-[120px] md:w-[120px]">
                 {item.image && (
-                  <img
+                  <Photo
                     src={item.image}
                     alt=""
-                    loading="lazy"
+                    width={240}
+                    height={240}
+                    sizes="120px"
                     draggable={false}
                     className="h-full w-full object-cover"
                   />

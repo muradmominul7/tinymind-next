@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Photo from "@/components/Photo";
 
 // Banner slider (admin: Image Carousel). Swipe on phones, arrows on wide screens, dots, auto-advance
 // every few seconds (paused while the mouse is over it, and off for visitors who asked for less motion).
@@ -56,10 +57,13 @@ export default function HeroSlider({ slides, prevLabel, nextLabel, intervalMs = 
       >
         {slides.map((slide, i) => {
           const image = (
-            <img
+            <Photo
               src={slide.image}
               alt={slide.title || ""}
-              loading={i === 0 ? "eager" : "lazy"}
+              width={1600}
+              height={600}
+              sizes="100vw"
+              preload={i === 0}
               draggable={false}
               className="block h-auto w-full"
             />

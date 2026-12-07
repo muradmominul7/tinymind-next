@@ -9,6 +9,7 @@ import { emailProblem, normalizePhone, phoneProblem, validateCheckout } from "@/
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
 import { TruckIcon } from "./icons";
+import Photo from "@/components/Photo";
 
 // Colourful fields: teal border with a thicker bottom edge.
 const input =
@@ -248,7 +249,7 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
         <ul className="divide-y divide-subtle">
           {summary.items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
-              {item.image && <img src={item.image} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+              {item.image && <Photo src={item.image} alt="" width={64} height={64} sizes="64px" className="h-16 w-16 rounded-lg object-cover" />}
               <p className="line-clamp-2 min-w-0 flex-1 text-heading">{item.name}</p>
               <p className="whitespace-nowrap font-semibold text-heading">
                 {item.totalText} <span className="font-normal">× {item.quantityText}</span>

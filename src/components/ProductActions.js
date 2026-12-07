@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import AddToCartButton from "./AddToCartButton";
 import WishlistHeart from "./WishlistHeart";
+import Photo from "@/components/Photo";
 
 // Quantity picker, "add to cart" and "buy now" (adds the product, then opens the cart).
 // Also renders a sticky bottom bar (image, name, price, both buttons) that shows
@@ -152,9 +153,12 @@ export default function ProductActions({
         <div className="mx-auto max-w-[1440px] px-3 py-2 md:flex md:items-center md:gap-6 md:py-3">
           <div className="flex items-center gap-3 md:min-w-0 md:flex-1">
             {image && (
-              <img
+              <Photo
                 src={image}
                 alt={name}
+                width={40}
+                height={40}
+                sizes="40px"
                 className="h-10 w-10 shrink-0 rounded-md border border-subtle object-cover"
               />
             )}

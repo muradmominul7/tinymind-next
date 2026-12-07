@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import "./social-proof.css";
+import Photo from "@/components/Photo";
 
 // Shown only on: home, category pages, product pages and search. Never on cart, checkout, order success,
 // order tracking, contact and CMS pages, so a page added later does not get the pop-up by accident.
@@ -113,7 +114,7 @@ export default function SocialProof({ lang, labels }) {
       >
         ×
       </span>
-      {item.image && <img src={item.image} alt="" />}
+      {item.image && <Photo src={item.image} alt="" width={52} height={52} sizes="52px" />}
       <div>
         <div>
           <strong>{item.name}</strong> <span>{item.city}</span>

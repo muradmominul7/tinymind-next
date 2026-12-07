@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { removeCartItem, updateCartItem } from "@/actions/cart";
 import { announceCart } from "@/lib/cart-events";
+import Photo from "@/components/Photo";
 
 // Cart lines with quantity buttons and remove. Texts and prices arrive already formatted from the server.
 export default function CartItems({ lang, items, labels }) {
@@ -27,7 +28,7 @@ export default function CartItems({ lang, items, labels }) {
         <li key={item.id} className="flex gap-4 p-4">
           {item.image && (
             <Link href={item.href} className="shrink-0">
-              <img src={item.image} alt="" className="h-24 w-24 rounded-lg object-cover" />
+              <Photo src={item.image} alt="" width={96} height={96} sizes="96px" className="h-24 w-24 rounded-lg object-cover" />
             </Link>
           )}
 
