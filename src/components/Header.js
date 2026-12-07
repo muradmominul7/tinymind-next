@@ -161,6 +161,8 @@ export default async function Header({ lang, t }) {
             logout: menu.logout,
             title: t.header.menu,
             close: t.header.menuClose,
+            expand: t.header.submenuOpen,
+            collapse: t.header.submenuClose,
           }}
         />
       </Suspense>

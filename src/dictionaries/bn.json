@@ -10,7 +10,9 @@
   },
   "header": {
     "menu": "মেনু",
-    "menuClose": "মেনু বন্ধ করুন"
+    "menuClose": "মেনু বন্ধ করুন",
+    "submenuOpen": "উপ-ক্যাটাগরি দেখান",
+    "submenuClose": "উপ-ক্যাটাগরি লুকান"
   },
   "home": {
     "title": "আমাদের পণ্য",
@@ -29,7 +31,8 @@
     "priceRange": "দামের সীমা",
     "priceFrom": "সর্বনিম্ন দাম",
     "priceTo": "সর্বোচ্চ দাম",
-    "noResults": "কোনো পণ্য মেলেনি।"
+    "noResults": "কোনো পণ্য মেলেনি।",
+    "breadcrumb": "নেভিগেশন পথ"
   },
   "footer": {
     "links": {},

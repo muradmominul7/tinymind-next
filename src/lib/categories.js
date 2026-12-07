@@ -30,6 +30,53 @@ export async function getTopCategories(lang) {
     .filter((c) => c.name);
 }
 
+// All usable categories (the hidden "Root" one is skipped), as the API returns them.
+async function loadUsableCategories(lang) {
+  const all = asList(await bagistoFetch("/categories?per_page=60", { locale: lang }));
+  return all.filter((c) => c.status && c.id !== 1);
+}
+
+const byPosition = (a, b) => a.position - b.position || a._lft - b._lft;
+const brief = (c) => ({ id: c.id, name: c.translation?.name ?? "", slug: c.translation?.slug ?? "" });
+
+// The nearest category that contains `c` (nested-set numbers _lft/_rgt), or null for a top-level category.
+function parentOf(c, usable) {
+  let best = null;
+  for (const d of usable) {
+    if (d.id !== c.id && d._lft < c._lft && c._rgt < d._rgt && (!best || d._lft > best._lft)) best = d;
+  }
+  return best;
+}
+
+// Every category in a tree: [{ id, name, slug, children: [...] }], in the order of the Position column in the admin.
+// Used by the phone menu to show sub-categories.
+export async function getCategoryTree(lang) {
+  const usable = await loadUsableCategories(lang);
+  const nodes = new Map(usable.map((c) => [c.id, { ...brief(c), children: [] }]));
+  const roots = [];
+
+  for (const c of [...usable].sort(byPosition)) {
+    const parent = parentOf(c, usable);
+    (parent ? nodes.get(parent.id).children : roots).push(nodes.get(c.id));
+  }
+
+  const clean = (list) => list.filter((n) => n.name).map((n) => ({ ...n, children: clean(n.children) }));
+  return clean(roots);
+}
+
+// The categories above one category, from the top down: [{ id, name, slug }]. Used by the breadcrumb.
+export async function getCategoryTrail(category, lang) {
+  const usable = await loadUsableCategories(lang);
+  const self = usable.find((c) => c.id === category.id) ?? category;
+  if (!Number.isFinite(self._lft) || !Number.isFinite(self._rgt)) return [];
+
+  return usable
+    .filter((d) => d.id !== self.id && d._lft < self._lft && self._rgt < d._rgt)
+    .sort((a, b) => a._lft - b._lft)
+    .map(brief)
+    .filter((c) => c.name);
+}
+
 export async function getCategory(id, lang) {
   try {
     const category = await bagistoFetch(`/categories/${id}`, { locale: lang });

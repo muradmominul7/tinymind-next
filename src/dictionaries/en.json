@@ -10,7 +10,9 @@
   },
   "header": {
     "menu": "Menu",
-    "menuClose": "Close menu"
+    "menuClose": "Close menu",
+    "submenuOpen": "Show sub-categories",
+    "submenuClose": "Hide sub-categories"
   },
   "home": {
     "title": "Our products",
@@ -29,7 +31,8 @@
     "priceRange": "Price range",
     "priceFrom": "Minimum price",
     "priceTo": "Maximum price",
-    "noResults": "No products match your filters."
+    "noResults": "No products match your filters.",
+    "breadcrumb": "Breadcrumb"
   },
   "footer": {
     "links": {},

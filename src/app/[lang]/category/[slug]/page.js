@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Breadcrumb from "@/components/Breadcrumb";
 import CategoryBrowser from "@/components/CategoryBrowser";
 import ProductCard from "@/components/ProductCard";
 import { bagistoList } from "@/lib/bagisto";
-import { getCategory, getCategoryPaths } from "@/lib/categories";
+import { categoryHref, getCategory, getCategoryPaths, getCategoryTrail } from "@/lib/categories";
 import { formatNumber } from "@/lib/format";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { buildAlternates, forPage } from "@/lib/seo";
@@ -63,6 +64,19 @@ export default async function CategoryPage({ params, searchParams }) {
   const query = await searchParams;
   const page = Math.max(1, Number.parseInt(query?.page, 10) || 1);
   const sort = SORTS.includes(query?.sort) ? query.sort : SORTS[0];
+
+  // Breadcrumb: Home > the categories above this one > this category. A failure only hides the middle part.
+  let trail = [];
+  try {
+    trail = await getCategoryTrail(category, lang);
+  } catch (error) {
+    console.error("CategoryPage: could not load the category path", error.message);
+  }
+  const crumbs = [
+    { label: t.product?.home, href: `/${lang}` },
+    ...trail.map((c) => ({ label: c.name, href: categoryHref(lang, c) })),
+    { label: category.translation?.name },
+  ];
   const perPage = PER_PAGE.includes(Number(query?.per_page)) ? Number(query.per_page) : PER_PAGE[0];
   const view = query?.view === "list" ? "list" : "grid";
 
@@ -125,6 +139,7 @@ export default async function CategoryPage({ params, searchParams }) {
 
   return (
     <section>
+      <Breadcrumb label={t.category.breadcrumb} items={crumbs} />
       <h1 className="mb-6 text-2xl font-bold text-heading md:text-3xl">{category.translation?.name}</h1>
 
       <Suspense fallback={null}>

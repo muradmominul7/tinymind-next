@@ -5,8 +5,62 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+// One category of the phone menu. A category with sub-categories has a small arrow button that opens
+// and closes its list (sub-categories can have their own sub-categories). The name is always a link.
+function MenuItem({ item, labels, onNavigate, depth = 0 }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasChildren = item.children?.length > 0;
+
+  return (
+    <li>
+      <div className="flex items-center">
+        <Link
+          href={item.href}
+          onClick={onNavigate}
+          className={`block flex-1 py-3 hover:text-brand-alt ${
+            depth === 0 ? "px-1 text-base font-medium text-heading" : "pr-2 text-base text-body"
+          }`}
+        >
+          {item.name}
+        </Link>
+        {hasChildren && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? labels.collapse : labels.expand}: ${item.name}`}
+            onClick={() => setExpanded((value) => !value)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-heading"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`h-5 w-5 transition-transform ${expanded ? "rotate-180" : ""}`}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {hasChildren && expanded && (
+        <ul className="ml-3 border-l border-subtle pl-3">
+          {item.children.map((child) => (
+            <MenuItem key={child.id} item={child} labels={labels} onNavigate={onNavigate} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 // Phone menu panel. It opens right under the header (the header stays visible), with the Sign in and
-// Sign up buttons first (My account and Log out when someone is signed in) and then every category. It slides in from the left edge and slides back out to it.
+// Sign up buttons first (My account and Log out when someone is signed in) and then every category with its sub-categories. It slides in from the left edge and slides back out to it.
 export default function MenuDrawer({ lang, labels, items }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -91,15 +145,7 @@ export default function MenuDrawer({ lang, labels, items }) {
           <nav className={signedIn ? "" : "mt-4 border-t border-subtle pt-2"}>
             <ul>
               {items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="block px-1 py-3 text-base text-heading font-medium hover:text-brand-alt"
-                  >
-                    {item.name}
-                  </Link>
-                </li>
+                <MenuItem key={item.id} item={item} labels={labels} onNavigate={() => setOpen(false)} />
               ))}
             </ul>
           </nav>
