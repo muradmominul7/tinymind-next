@@ -7,7 +7,7 @@ import { changeReturnAction } from "@/actions/rma";
 import { getAuthTexts } from "@/lib/auth-texts";
 import { getCustomerToken, listItems } from "@/lib/customer";
 import { isLocale } from "@/lib/i18n";
-import { readReturn } from "@/lib/rma";
+import { readReturn, statusName } from "@/lib/rma";
 
 export const dynamic = "force-dynamic";
 
@@ -124,7 +124,7 @@ export default async function RmaDetailPage({ params, searchParams }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-heading">
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: request.statusColor }} aria-hidden="true" />
-            {request.statusTitle}
+            {statusName(request.statusId, request.statusTitle, rma.statusNames)}
           </span>
           {request.createdAt && <span className="text-sm text-body">{when(request.createdAt)}</span>}
         </div>

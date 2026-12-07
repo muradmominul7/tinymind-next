@@ -117,7 +117,11 @@
     "filter": "Filter",
     "allStatuses": "All statuses",
     "resultsCount": "{count} orders.",
-    "latestOnly": "Showing the latest {shown}."
+    "searchPlaceholder": "Search by order number",
+    "perPage": "Per page",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "clearFilters": "Clear filters"
   },
   "errors": {
     "required": "Please fill in every field.",
@@ -276,6 +280,23 @@
       "createFailed": "The request could not be sent. Check the details and try again.",
       "messageEmpty": "Write a message.",
       "messageFailed": "The message could not be sent. Please try again in a moment."
+    },
+    "searchPlaceholder": "Search by RMA number, order number or product name",
+    "perPage": "Per page",
+    "filter": "Filter",
+    "allStatuses": "All statuses",
+    "clearFilters": "Clear filters",
+    "resultsCount": "{count} requests.",
+    "statusNames": {
+      "1": "Pending Review",
+      "2": "Approved",
+      "3": "Awaiting Return",
+      "4": "Return In Transit",
+      "5": "Refunded",
+      "6": "Solved",
+      "7": "Request Declined",
+      "8": "Item Canceled",
+      "9": "Request Canceled"
     }
   }
 }

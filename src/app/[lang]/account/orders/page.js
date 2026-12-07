@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AccountPageHeader from "@/components/AccountPageHeader";
-import { idOf, loadApi, pick } from "@/lib/account";
+import ListFilters from "@/components/ListFilters";
+import ListPagination from "@/components/ListPagination";
+import { fetchMyOrders, readListParams } from "@/lib/account-lists";
 import { getAuthTexts } from "@/lib/auth-texts";
-import { getCustomerToken, listItems } from "@/lib/customer";
+import { getCustomerToken } from "@/lib/customer";
 import { formatMoney } from "@/lib/format";
 import { isLocale } from "@/lib/i18n";
 
@@ -17,13 +19,12 @@ export async function generateMetadata({ params }) {
 }
 
 const cell = "px-4 py-4 sm:px-6";
-const control = "rounded-lg border border-subtle bg-white px-3 py-2.5 text-sm text-heading outline-none focus:border-brand";
 
-// The orders of the customer as a table, with a filter on the status. Bagisto gives the latest 10 orders of the
-// chosen status (its order list has no search and no pages), so the page says so when there are more.
+// The customer's orders as a table: search by order number, a status filter, 10, 20 or 50 to a page, and pages.
+// The list comes from tinymind-headless (see lib/account-lists.js).
 export default async function OrdersPage({ params, searchParams }) {
   const { lang } = await params;
-  const { status: statusParam } = await searchParams;
+  const query = readListParams(await searchParams);
   if (!(await isLocale(lang))) notFound();
 
   const token = await getCustomerToken();
@@ -33,47 +34,32 @@ export default async function OrdersPage({ params, searchParams }) {
 
   // Only the statuses the storefront knows can be chosen ("fraud" reads the same as "canceled").
   const statuses = Object.keys(account.statuses).filter((code) => code !== "fraud");
-  const status = statuses.includes(String(statusParam)) ? String(statusParam) : "";
+  const status = statuses.includes(query.status) ? query.status : "";
 
-  const result = await loadApi(
-    status ? `/customer-orders?status=${encodeURIComponent(status)}` : "/customer-orders",
-    token,
-    lang
-  );
-  if (result.error?.status === 401) redirect(`/api/auth/reset?lang=${lang}`);
+  const result = await fetchMyOrders(token, { ...query, status });
+  if (result.expired) redirect(`/api/auth/reset?lang=${lang}`);
 
+  const base = `/${lang}/account/orders`;
   const locale = lang === "bn" ? "bn-BD" : "en-US";
-  const time = (order) => new Date(pick(order, "createdAt", "created_at") ?? 0).getTime() || 0;
-  const orders = result.error ? null : listItems(result.data).slice().sort((a, b) => time(b) - time(a));
-  const total = orders ? Number(result.data?.totalItems ?? result.data?.["hydra:totalItems"] ?? orders.length) : 0;
+  const list = result.data;
 
   return (
     <>
       <AccountPageHeader title={account.orders} />
 
-      {orders === null ? (
+      {result.error ? (
         <p className="text-sm text-body">{account.ordersFailed}</p>
       ) : (
         <>
-          <form method="get" action={`/${lang}/account/orders`} className="mb-4 flex flex-wrap items-center gap-3">
-            <p className="mr-auto text-sm text-body">
-              {account.resultsCount.replace("{count}", String(total))}
-              {total > orders.length && ` ${account.latestOnly.replace("{shown}", String(orders.length))}`}
-            </p>
-
-            <select name="status" defaultValue={status} aria-label={account.statusLabel} className={control}>
-              <option value="">{account.allStatuses}</option>
-              {statuses.map((code) => (
-                <option key={code} value={code}>
-                  {account.statuses[code]}
-                </option>
-              ))}
-            </select>
-
-            <button type="submit" className={`${control} font-medium hover:bg-secondary`}>
-              {account.filter}
-            </button>
-          </form>
+          <ListFilters
+            action={base}
+            labels={{ ...account, resultsCount: account.resultsCount }}
+            q={query.q}
+            status={status}
+            perPage={list.perPage}
+            statusOptions={statuses.map((code) => ({ value: code, label: account.statuses[code] }))}
+            total={list.total}
+          />
 
           <div className="overflow-x-auto rounded-xl border border-subtle bg-white">
             <table className="w-full min-w-[34rem] text-left text-sm">
@@ -87,31 +73,27 @@ export default async function OrdersPage({ params, searchParams }) {
                 </tr>
               </thead>
               <tbody>
-                {orders.length === 0 ? (
+                {list.items.length === 0 ? (
                   <tr className="border-t border-subtle">
                     <td colSpan={5} className="px-4 py-6 text-center text-body">
                       {account.noOrders}
                     </td>
                   </tr>
                 ) : (
-                  orders.map((order, index) => {
-                    const id = idOf(order);
-                    const created = new Date(pick(order, "createdAt", "created_at") ?? "");
-                    const amount = pick(order, "grandTotal", "grand_total", "baseGrandTotal");
-                    const code = String(pick(order, "status") ?? "").toLowerCase();
+                  list.items.map((order) => {
+                    const created = new Date(order.createdAt);
+                    const code = String(order.status ?? "").toLowerCase();
 
                     return (
-                      <tr key={id || index} className="border-t border-subtle text-body">
-                        <td className={`${cell} font-medium text-heading`}>#{pick(order, "incrementId", "increment_id", "id")}</td>
+                      <tr key={order.id} className="border-t border-subtle text-body">
+                        <td className={`${cell} font-medium text-heading`}>#{order.incrementId}</td>
                         <td className={cell}>{Number.isNaN(created.getTime()) ? "" : created.toLocaleDateString(locale)}</td>
-                        <td className={cell}>{amount === null ? "" : formatMoney(amount, lang)}</td>
+                        <td className={cell}>{formatMoney(order.grandTotal, lang)}</td>
                         <td className={cell}>{account.statuses[code] ?? code}</td>
                         <td className={`${cell} text-right`}>
-                          {id && (
-                            <Link href={`/${lang}/account/orders/${id}`} className="font-semibold text-brand underline">
-                              {account.viewDetails}
-                            </Link>
-                          )}
+                          <Link href={`/${lang}/account/orders/${order.id}`} className="font-semibold text-brand underline">
+                            {account.viewDetails}
+                          </Link>
                         </td>
                       </tr>
                     );
@@ -120,6 +102,14 @@ export default async function OrdersPage({ params, searchParams }) {
               </tbody>
             </table>
           </div>
+
+          <ListPagination
+            base={base}
+            params={{ q: query.q, status, perPage: list.perPage }}
+            page={list.page}
+            lastPage={list.lastPage}
+            labels={account}
+          />
         </>
       )}
     </>

@@ -12,6 +12,28 @@ export const RMA_ACTIONS = ["cancel", "close", "reopen"];
 // "12", 12 or "/api/shop/returns/12" -> "12"
 export const rmaIdOf = (item) => String(item?.id ?? "").split("/").pop();
 
+// The default titles of the nine RMA statuses (Bagisto stores them in English; the older ones are kept too).
+// A status that still has its default title is shown in the language of the page; a title the shop owner
+// changed in the admin is shown as it is.
+const DEFAULT_STATUS_TITLES = {
+  1: ["Pending Review", "Pending"],
+  2: ["Approved", "Accept"],
+  3: ["Awaiting Return", "Awaiting"],
+  4: ["Return In Transit", "Dispatched Package"],
+  5: ["Refunded", "Received Package"],
+  6: ["Solved"],
+  7: ["Request Declined", "Declined"],
+  8: ["Item Canceled"],
+  9: ["Request Canceled", "Canceled"],
+};
+
+// names: rma.statusNames of the page's language, keyed by the status id.
+export function statusName(id, title, names) {
+  const own = names?.[id];
+
+  return own && DEFAULT_STATUS_TITLES[id]?.includes(String(title ?? "")) ? own : String(title ?? "");
+}
+
 // The colour of a status comes from Bagisto; only a hex colour is used.
 export const safeColor = (value) => (/^#[0-9a-fA-F]{3,8}$/.test(String(value ?? "")) ? String(value) : "#07335a");
 
@@ -23,6 +45,7 @@ export function readReturn(raw) {
     id: rmaIdOf(raw),
     orderId: String(pick(raw, "orderId", "order_id") ?? ""),
     orderNumber: String(pick(raw, "orderIncrementId", "order_increment_id") ?? ""),
+    statusId: Number(pick(raw, "statusId", "status_id") ?? 0),
     statusTitle: String(pick(raw, "statusTitle", "status_title") ?? ""),
     statusColor: safeColor(pick(raw, "statusColor", "status_color")),
     condition: String(pick(raw, "packageCondition", "package_condition") ?? ""),
