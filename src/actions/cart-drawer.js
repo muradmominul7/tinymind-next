@@ -1,6 +1,7 @@
 "use server";
 
 import { cartImage, readCart } from "@/lib/cart";
+import { hasActiveCoupons } from "@/lib/coupons";
 import { getDefaultLocale, isLocale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/product";
 
@@ -15,6 +16,9 @@ export async function getCartSnapshot(lang) {
 
   return {
     total: Number(cart?.grandTotal) || 0,
+    // For the coupon box of the drawer: the coupon the cart holds, and whether the shop has any coupon at all.
+    couponCode: cart?.couponCode || null,
+    couponsAvailable: lines.length > 0 ? await hasActiveCoupons() : false,
     items: lines.map((line) => ({
       id: line.id,
       name: line.name,

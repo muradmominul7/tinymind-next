@@ -2,6 +2,7 @@
 
 import { removeCartItem, updateCartItem } from "@/actions/cart";
 import { getCartSnapshot } from "@/actions/cart-drawer";
+import CouponBox from "@/components/CouponBox";
 import { CART_DRAWER_OPEN } from "@/lib/cart-drawer-events";
 import { announceCart, CART_EVENT } from "@/lib/cart-events";
 import { formatPrice } from "@/lib/product";
@@ -317,6 +318,16 @@ export default function CartWidget({ lang, labels }) {
               </ul>
 
               <div className="border-t border-subtle p-4">
+                {(snapshot?.couponsAvailable || snapshot?.couponCode) && (
+                  <CouponBox
+                    lang={lang}
+                    applied={snapshot.couponCode}
+                    labels={labels.coupon}
+                    onChanged={refresh}
+                    className="mb-4 border-b border-subtle pb-4"
+                  />
+                )}
+
                 <div className="flex items-center justify-between">
                   <span className="text-lg font-semibold text-heading">
                     {labels.total}

@@ -1,5 +1,6 @@
 import CheckoutForm from "@/components/CheckoutForm";
 import { cartImage, readCart } from "@/lib/cart";
+import { hasActiveCoupons } from "@/lib/coupons";
 import { getCheckoutDefaults } from "@/lib/customer";
 import { districtByCode, districtOptions } from "@/lib/districts";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -31,6 +32,12 @@ export default async function CheckoutPage({ params }) {
 
   const t = await getDictionary(lang);
   const number = new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US");
+
+  // The coupon box shows only when the shop has a coupon, or the cart already holds one (so it can be removed).
+  const coupon = {
+    show: (await hasActiveCoupons()) || Boolean(cart.couponCode),
+    applied: cart.couponCode || null,
+  };
 
   const summary = {
     subtotal: Number(cart.subtotal) || 0,
@@ -65,6 +72,8 @@ export default async function CheckoutPage({ params }) {
         districts={districtOptions()}
         summary={summary}
         initial={initial}
+        coupon={coupon}
+        couponLabels={t.cart.coupon}
       />
     </section>
   );

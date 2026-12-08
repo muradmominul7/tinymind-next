@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CartItems from "@/components/CartItems";
+import CouponBox from "@/components/CouponBox";
+import { hasActiveCoupons } from "@/lib/coupons";
 import { cartImage, readCart } from "@/lib/cart";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/product";
@@ -37,6 +39,9 @@ export default async function CartPage({ params }) {
     );
   }
 
+  // The coupon box shows only when the shop has a coupon, or the cart already holds one (so it can be removed).
+  const showCoupon = (await hasActiveCoupons()) || Boolean(cart.couponCode);
+
   const items = lines.map((line) => ({
     id: line.id,
     name: line.name,
@@ -66,6 +71,8 @@ export default async function CartPage({ params }) {
         <CartItems lang={lang} items={items} labels={labels} />
 
         <aside className="h-fit rounded-xl border border-subtle p-5">
+          {showCoupon && <CouponBox lang={lang} applied={cart.couponCode || null} labels={t.cart.coupon} />}
+
           <div className={row}>
             <span>{t.cart.subtotal}</span>
             <span className="font-semibold text-heading">{formatPrice(cart.subtotal, lang)}</span>

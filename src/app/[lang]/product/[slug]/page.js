@@ -3,6 +3,8 @@ import ProductActions from "@/components/ProductActions";
 import TrackView from "@/components/TrackView";
 import ProductGallery from "@/components/ProductGallery";
 import ProductTabs from "@/components/ProductTabs";
+import RelatedProducts from "@/components/RelatedProducts";
+import ReviewForm from "@/components/ReviewForm";
 import TrustBadges from "@/components/TrustBadges";
 import { bagistoFetch } from "@/lib/bagisto";
 import { getDictionary, getLocales, isLocale } from "@/lib/i18n";
@@ -18,6 +20,7 @@ import {
 } from "@/lib/product";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 // Styles for HTML written in the admin (descriptions): lists, headings, links.
 const richText =
@@ -184,7 +187,9 @@ export default async function ProductPage({ params }) {
     {
       id: "reviews",
       label: t.product.reviews,
-      content: reviews.length ? (
+      content: (
+        <div className="space-y-8">
+          {reviews.length ? (
         <ul className="space-y-6">
           {reviews.map((r, i) => (
             <li key={r.id ?? i} className="border-b border-subtle pb-6">
@@ -206,6 +211,9 @@ export default async function ProductPage({ params }) {
         </ul>
       ) : (
         <p className="py-10 text-center text-lg">{t.product.noReviews}</p>
+      )}
+          <ReviewForm productId={product.id} lang={lang} labels={t.product.reviewForm} />
+        </div>
       ),
     },
   ];
@@ -325,6 +333,10 @@ export default async function ProductPage({ params }) {
       </div>
 
       <ProductTabs tabs={tabs} />
+
+      <Suspense fallback={null}>
+        <RelatedProducts productId={product.id} lang={lang} t={t} />
+      </Suspense>
 
       <script
         type="application/ld+json"

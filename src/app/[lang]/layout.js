@@ -114,6 +114,7 @@ export default async function RootLayout({ children, params }) {
             decrease: t.cart.decrease,
             increase: t.cart.increase,
             remove: t.cart.remove,
+            coupon: t.cart.coupon,
           }}
         />
         {contact && <ContactWidget config={contact} />}

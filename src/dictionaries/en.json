@@ -59,7 +59,23 @@
     "inStock": "In stock",
     "outOfStock": "Out of stock",
     "added": "Added",
-    "error": "Try again"
+    "error": "Try again",
+    "related": "You may also like",
+    "reviewForm": {
+      "title": "Write a review",
+      "rating": "Your rating",
+      "ratingOption": "{count} out of 5",
+      "name": "Your name",
+      "reviewTitle": "Review title",
+      "comment": "Your review",
+      "submit": "Submit review",
+      "sending": "Sending...",
+      "success": "Thank you! Your review will appear after it is approved.",
+      "invalid": "Please fill in every field and choose a rating.",
+      "loginRequired": "Please log in to write a review.",
+      "loginLink": "Log in",
+      "failed": "Something went wrong. Please try again."
+    }
   },
   "card": {
     "viewOptions": "Select options"
@@ -68,7 +84,19 @@
     "title": "Your cart",
     "shippingNote": "Delivery charge is shown at checkout.",
     "added": "Added",
-    "error": "Try again"
+    "error": "Try again",
+    "coupon": {
+      "title": "Have a coupon?",
+      "placeholder": "Coupon code",
+      "apply": "Apply",
+      "applying": "Applying...",
+      "applied": "Coupon applied:",
+      "remove": "Remove",
+      "removing": "Removing...",
+      "empty": "Enter a coupon code.",
+      "invalid": "This coupon is not valid or cannot be used on this cart.",
+      "failed": "Something went wrong. Please try again."
+    }
   },
   "checkout": {
     "details": "Delivery details",

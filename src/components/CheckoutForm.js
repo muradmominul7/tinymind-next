@@ -8,6 +8,7 @@ import { announceCart } from "@/lib/cart-events";
 import { emailProblem, normalizePhone, phoneProblem, validateCheckout } from "@/lib/checkout";
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
+import CouponBox from "./CouponBox";
 import { TruckIcon } from "./icons";
 import Photo from "@/components/Photo";
 
@@ -18,7 +19,7 @@ const input =
 const buttonClass =
   "w-full rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt disabled:opacity-60";
 
-export default function CheckoutForm({ lang, labels, districts, summary, initial }) {
+export default function CheckoutForm({ lang, labels, districts, summary, initial, coupon, couponLabels }) {
   const router = useRouter();
   // A signed-in customer comes with name, mobile number and (if there is a past order) district and address.
   const [values, setValues] = useState({
@@ -257,6 +258,15 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
             </li>
           ))}
         </ul>
+
+        {coupon?.show && (
+          <CouponBox
+            lang={lang}
+            applied={coupon.applied}
+            labels={couponLabels}
+            className="mt-3 border-t border-subtle pt-3"
+          />
+        )}
 
         <div className="mt-3 space-y-2 border-t border-subtle pt-3">
           <div className={row}>
