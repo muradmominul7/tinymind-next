@@ -107,11 +107,16 @@ export default async function Header({ lang, t }) {
 
               <div className="flex items-center gap-1 md:order-3">
                 <CartLink lang={lang} label={t.header.cart} />
-                <AccountMenu lang={lang} label={t.header.account} className={iconButton} labels={menu} />
+                <AccountMenu
+                  lang={lang}
+                  label={t.header.account}
+                  className={iconButton}
+                  labels={menu}
+                />
               </div>
             </div>
 
-            <div className="flex items-center pb-3 md:contents">
+            <div className="flex items-center pb-2 pt-2 py-8 md:contents">
               {/* Phones: these two appear only while the logo row is hidden. */}
               <div className="hdr-compact-menu md:hidden">
                 <MenuButton

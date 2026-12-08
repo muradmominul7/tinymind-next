@@ -1,10 +1,10 @@
 "use client";
 
+import { openCartDrawer } from "@/lib/cart-drawer-events";
+import { CART_EVENT } from "@/lib/cart-events";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BagIcon } from "./icons";
-import { CART_EVENT } from "@/lib/cart-events";
-import { openCartDrawer } from "@/lib/cart-drawer-events";
 
 // Header cart icon with the number of items. Reads the plain "cart_count" cookie, then follows cart events.
 // A normal click opens the cart drawer; ctrl/cmd/middle click (or no JavaScript) still goes to the cart page.
@@ -22,19 +22,22 @@ export default function CartLink({ lang, label }) {
 
   function onClick(event) {
     if (event.defaultPrevented || event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
     event.preventDefault();
     openCartDrawer();
   }
 
-  const shown = new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US").format(count);
+  const shown = new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US").format(
+    count,
+  );
 
   return (
     <Link
       href={`/${lang}/cart`}
       onClick={onClick}
       aria-label={`${label}: ${shown}`}
-      className="relative rounded-full p-2 text-heading hover:bg-secondary"
+      className="relative p-2 inline-flex items-center justify-center rounded-full p-1 text-heading hover:bg-secondary"
     >
       <BagIcon />
       {count > 0 && (

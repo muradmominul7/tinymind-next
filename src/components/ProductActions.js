@@ -44,19 +44,31 @@ export default function ProductActions({
     return () => observer.disconnect();
   }, []);
 
-  // Lets the floating widgets (contact, social proof) sit just above the bar.
-  // The variable exists only while the bar is visible.
+  // Lets the floating widgets (contact, social proof) sit just above the bar, and adds the same space at the
+  // bottom of the page (see globals.css) so the footer is not hidden behind the bar.
+  // The variable exists only while the bar is visible; it follows the bar's height if the screen is resized.
   useEffect(() => {
     const root = document.documentElement;
-    if (stickyVisible && barRef.current) {
-      root.style.setProperty(
-        "--sticky-bar-h",
-        `${barRef.current.offsetHeight}px`,
-      );
-    } else {
+    const bar = barRef.current;
+    if (!stickyVisible || !bar) {
       root.style.removeProperty("--sticky-bar-h");
+      return;
     }
-    return () => root.style.removeProperty("--sticky-bar-h");
+
+    const apply = () =>
+      root.style.setProperty("--sticky-bar-h", `${bar.offsetHeight}px`);
+    apply();
+
+    let observer;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(apply);
+      observer.observe(bar);
+    }
+
+    return () => {
+      if (observer) observer.disconnect();
+      root.style.removeProperty("--sticky-bar-h");
+    };
   }, [stickyVisible]);
 
   function buyNow() {

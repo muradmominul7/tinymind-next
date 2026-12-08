@@ -1,16 +1,21 @@
 "use client";
 
+import { placeOrder, quoteDelivery } from "@/actions/checkout";
+import Photo from "@/components/Photo";
+import { announceCart } from "@/lib/cart-events";
+import {
+  emailProblem,
+  normalizePhone,
+  phoneProblem,
+  validateCheckout,
+} from "@/lib/checkout";
+import { formatPrice } from "@/lib/product";
+import { trackInitiateCheckout } from "@/lib/tracking-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { placeOrder, quoteDelivery } from "@/actions/checkout";
-import { announceCart } from "@/lib/cart-events";
-import { emailProblem, normalizePhone, phoneProblem, validateCheckout } from "@/lib/checkout";
-import { formatPrice } from "@/lib/product";
-import { trackInitiateCheckout } from "@/lib/tracking-client";
 import CouponBox from "./CouponBox";
 import { TruckIcon } from "./icons";
-import Photo from "@/components/Photo";
 
 // Colourful fields: teal border with a thicker bottom edge.
 const input =
@@ -19,7 +24,15 @@ const input =
 const buttonClass =
   "w-full rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt disabled:opacity-60";
 
-export default function CheckoutForm({ lang, labels, districts, summary, initial, coupon, couponLabels }) {
+export default function CheckoutForm({
+  lang,
+  labels,
+  districts,
+  summary,
+  initial,
+  coupon,
+  couponLabels,
+}) {
   const router = useRouter();
   // A signed-in customer comes with name, mobile number and (if there is a past order) district and address.
   const [values, setValues] = useState({
@@ -42,7 +55,8 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
   const latest = useRef("");
   const checkoutTracked = useRef(false);
 
-  const set = (field) => (event) => setValues((v) => ({ ...v, [field]: event.target.value }));
+  const set = (field) => (event) =>
+    setValues((v) => ({ ...v, [field]: event.target.value }));
 
   // Asks the shop for the delivery charge. An empty district gives the default (highest) charge.
   async function quote(district) {
@@ -50,7 +64,11 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
     setDelivery({ status: "loading", price: 0 });
     const result = await quoteDelivery({ lang, district });
     if (latest.current !== district) return; // the visitor already picked another district
-    setDelivery(result.ok ? { status: "ready", price: result.price } : { status: "unknown", price: 0 });
+    setDelivery(
+      result.ok
+        ? { status: "ready", price: result.price }
+        : { status: "unknown", price: 0 },
+    );
   }
 
   useEffect(() => {
@@ -76,7 +94,8 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
 
   // Warns while typing about mistakes typing more cannot fix; reports an unfinished number once the field is left.
   const phoneIssue = phoneProblem(values.phone, phoneTouched);
-  const emailIssue = wantsEmail && !knownEmail ? emailProblem(email, emailTouched) : null;
+  const emailIssue =
+    wantsEmail && !knownEmail ? emailProblem(email, emailTouched) : null;
 
   // Only the phone number and the terms checkbox can stop the order (and the e-mail, but only when the
   // customer ticked the box to give one). Name, district and address are asked for but never block it.
@@ -99,7 +118,9 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
       const result = await placeOrder({ lang, ...values, email: emailToSend });
       if (result.ok) {
         announceCart(0);
-        const query = result.orderNo ? `?o=${encodeURIComponent(result.orderNo)}` : "";
+        const query = result.orderNo
+          ? `?o=${encodeURIComponent(result.orderNo)}`
+          : "";
         router.push(`/${lang}/order-success${query}`);
       } else {
         setFailed(result.reason === "empty" ? "emptyCart" : "failed");
@@ -174,7 +195,12 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
             {labels.district}
             {star}
           </label>
-          <select id="co-district" value={values.district} onChange={onDistrict} className={input}>
+          <select
+            id="co-district"
+            value={values.district}
+            onChange={onDistrict}
+            className={input}
+          >
             <option value="">{labels.chooseDistrict}</option>
             {districts.map((d) => (
               <option key={d.code} value={d.code}>
@@ -245,15 +271,29 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
       </div>
 
       <aside className="h-fit rounded-xl border border-subtle p-5">
-        <h2 className="mb-4 text-xl font-bold text-heading">{labels.summary}</h2>
+        <h2 className="mb-4 text-xl font-bold text-heading">
+          {labels.summary}
+        </h2>
 
         <ul className="divide-y divide-subtle">
           {summary.items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 py-3">
-              {item.image && <Photo src={item.image} alt="" width={64} height={64} sizes="64px" className="h-16 w-16 rounded-lg object-cover" />}
-              <p className="line-clamp-2 min-w-0 flex-1 text-heading">{item.name}</p>
+              {item.image && (
+                <Photo
+                  src={item.image}
+                  alt=""
+                  width={64}
+                  height={64}
+                  sizes="64px"
+                  className="h-16 w-16 rounded-lg object-cover"
+                />
+              )}
+              <p className="line-clamp-2 min-w-0 flex-1 text-heading">
+                {item.name}
+              </p>
               <p className="whitespace-nowrap font-semibold text-heading">
-                {item.totalText} <span className="font-normal">× {item.quantityText}</span>
+                {item.totalText}{" "}
+                <span className="font-normal">× {item.quantityText}</span>
               </p>
             </li>
           ))}
@@ -271,12 +311,16 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
         <div className="mt-3 space-y-2 border-t border-subtle pt-3">
           <div className={row}>
             <span>{labels.subtotal}</span>
-            <span className="font-semibold text-heading">{formatPrice(summary.subtotal, lang)}</span>
+            <span className="font-semibold text-heading">
+              {formatPrice(summary.subtotal, lang)}
+            </span>
           </div>
           {summary.discount > 0 && (
             <div className={row}>
               <span>{labels.discount}</span>
-              <span className="font-semibold text-brand-alt">−{formatPrice(summary.discount, lang)}</span>
+              <span className="font-semibold text-brand-alt">
+                −{formatPrice(summary.discount, lang)}
+              </span>
             </div>
           )}
           <div className={row}>
@@ -293,8 +337,12 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
             <p className="text-sm">{labels.deliveryHint}</p>
           )}
           <div className={`${row} border-t border-subtle pt-3`}>
-            <span className="text-lg font-semibold text-heading">{labels.total}</span>
-            <span className="text-2xl font-bold text-brand">{formatPrice(total, lang)}</span>
+            <span className="text-lg font-semibold text-heading">
+              {labels.total}
+            </span>
+            <span className="text-2xl font-bold text-brand">
+              {formatPrice(total, lang)}
+            </span>
           </div>
         </div>
 
@@ -319,11 +367,19 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
           />
           <span>
             {labels.consentBefore}{" "}
-            <Link href={`/${lang}/terms-conditions`} target="_blank" className={link}>
+            <Link
+              href={`/${lang}/terms-conditions`}
+              target="_blank"
+              className={link}
+            >
               {labels.consentTerms}
             </Link>{" "}
             {labels.consentAnd}{" "}
-            <Link href={`/${lang}/pages/policies`} target="_blank" className={link}>
+            <Link
+              href={`/${lang}/pages/policies`}
+              target="_blank"
+              className={link}
+            >
               {labels.consentPolicies}
             </Link>{" "}
             {labels.consentAfter}
@@ -345,10 +401,8 @@ export default function CheckoutForm({ lang, labels, districts, summary, initial
         <div className="mt-4 hidden lg:block">{submit}</div>
       </aside>
 
-      {/* Phone: the button floats at the bottom of the screen. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-subtle bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
-        {submit}
-      </div>
+      {/* Phone: the button floats at the bottom of the screen. Removed border-t border-subtle bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] to remove border*/}
+      <div className="fixed inset-x-0 bottom-5 z-40 lg:hidden">{submit}</div>
     </form>
   );
 }
