@@ -20,8 +20,8 @@
   /* Call বাটনের রং (standard phone-green, brand color না) */
 
   /* --- সাইজ ও পজিশন (px) --- */
-  --tmc-bottom-desktop: 90px;
-  --tmc-bottom-mobile: 80px;
+  --tmc-bottom-desktop: 79px;
+  --tmc-bottom-mobile: 119px;
   --tmc-side: 18px;
   --tmc-button-size-desktop: 48px;
   --tmc-button-size-mobile: 46px;
