@@ -1,6 +1,7 @@
 "use client";
 
 import { toggleWishlistAction } from "@/actions/wishlist";
+import { trackAddToWishlist } from "@/lib/tracking-client";
 import { setWishlistIds, syncWishlist, useWishlist } from "@/lib/wishlist-store";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
@@ -9,7 +10,8 @@ import { useEffect, useTransition } from "react";
 // variant "card": the small round heart in the corner of a product card.
 // variant "inline": a square button next to "Add to cart" on the product page.
 // Nobody signed in: it leads to the sign in page.
-export default function WishlistHeart({ productId, lang, label, variant = "card" }) {
+// track (optional): { sku, name, price } of the product, for the Meta Pixel / GA4 "add to wishlist" event.
+export default function WishlistHeart({ productId, lang, label, variant = "card", track }) {
   const router = useRouter();
   const pathname = usePathname();
   const { ids } = useWishlist();
@@ -37,6 +39,9 @@ export default function WishlistHeart({ productId, lang, label, variant = "card"
       const result = await toggleWishlistAction(lang, id);
 
       if (result.ok) {
+        // Only putting a product on the list counts, taking it off does not.
+        if (!active && result.wishlisted !== false && track) trackAddToWishlist([{ ...track, quantity: 1 }]);
+
         const others = before.filter((value) => value !== id);
         setWishlistIds(Array.isArray(result.ids) ? result.ids : result.wishlisted ? [...others, id] : others);
         // On the wishlist page the card of a removed product goes away.

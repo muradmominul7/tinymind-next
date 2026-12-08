@@ -133,6 +133,7 @@ export default function ProductActions({
             lang={lang}
             label={labels.wishlist}
             variant="inline"
+            track={track}
           />
         </div>
 

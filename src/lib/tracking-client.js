@@ -82,6 +82,21 @@ export const trackAddToCart = (items) => fire("AddToCart", "add_to_cart", items)
 // The customer started filling the checkout form.
 export const trackInitiateCheckout = (items) => fire("InitiateCheckout", "begin_checkout", items);
 
+// A product went on the wishlist (heart button).
+export const trackAddToWishlist = (items) => fire("AddToWishlist", "add_to_wishlist", items);
+
+// The visitor searched for something (the search results page opened with a search word).
+export function trackSearch(query) {
+  const text = String(query ?? "").trim().slice(0, 100);
+  if (!text || typeof window === "undefined") return;
+
+  if (typeof window.fbq === "function") {
+    window.fbq("track", "Search", { search_string: text, currency: CURRENCY }, { eventID: newEventId() });
+  }
+
+  if (typeof window.gtag === "function") window.gtag("event", "search", { search_term: text });
+}
+
 // Every page the visitor opens, also the ones reached without a reload (see components/RouteTracker.js).
 export function trackPageView() {
   if (typeof window === "undefined") return;

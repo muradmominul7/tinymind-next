@@ -51,7 +51,14 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     </span>
   );
 
-  const heart = <WishlistHeart productId={p.id} lang={lang} label={t.card.wishlist} />;
+  const heart = (
+    <WishlistHeart
+      productId={p.id}
+      lang={lang}
+      label={t.card.wishlist}
+      track={{ sku: p.sku ?? String(p.id), name: p.name, price: onSale ? p.specialPrice : p.price }}
+    />
+  );
 
   if (list) {
     return (
