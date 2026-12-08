@@ -52,6 +52,7 @@ export async function placeLandingOrder(slug, payload) {
     customer_name: String(payload?.customer_name ?? "").slice(0, 255),
     customer_phone: String(payload?.customer_phone ?? "").slice(0, 30),
     customer_address: String(payload?.customer_address ?? "").slice(0, 1000),
+    customer_email: String(payload?.customer_email ?? "").slice(0, 255),
     district: String(payload?.district ?? "").slice(0, 20),
     items: payload?.items ?? {},
     website: String(payload?.website ?? ""),

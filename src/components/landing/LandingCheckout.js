@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { captureLandingLead, placeLandingOrder } from "@/actions/landing";
+import { emailProblem, orderEmail } from "@/lib/checkout";
 
 // The order form of a landing page: product choice, totals, phone check, lead capture and the
 // Meta Pixel / GA4 funnel events. It is the old Blade form and script (show.blade.php) written for React.
@@ -10,6 +11,9 @@ import { captureLandingLead, placeLandingOrder } from "@/actions/landing";
 
 const PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 const INITIATE_CHECKOUT_MIN_DIGITS = 5;
+
+// emailProblem() (src/lib/checkout.js) gives these keys; the texts for them come from the landing page texts.
+const EMAIL_ERROR_TEXT = { emailRequired: "email-required", emailInvalid: "email-invalid" };
 
 const toEnglishDigits = (str) => str.replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d));
 const formatTaka = (n) => "৳" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -88,6 +92,10 @@ export default function LandingCheckout({ page }) {
   });
   const [form, setForm] = useState({ name: "", phone: "", district: "", address: "" });
   const [phoneBad, setPhoneBad] = useState(false);
+  // A copy of the order by e-mail is optional: the box is off, and the e-mail field opens only when it is ticked.
+  const [wantsEmail, setWantsEmail] = useState(false);
+  const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [itemsError, setItemsError] = useState(false);
   const [errors, setErrors] = useState([]);
   const [serverError, setServerError] = useState("");
@@ -97,12 +105,14 @@ export default function LandingCheckout({ page }) {
   const errorBoxRef = useRef(null);
   const itemsErrorRef = useRef(null);
   const phoneRef = useRef(null);
+  const emailRef = useRef(null);
   const captureTimer = useRef(null);
   const tracked = useRef({ viewContent: false, addToCart: false, initiateCheckout: false });
 
   const list = Object.keys(selected).map((id) => ({ ...itemsById[id], qty: qtys[id] }));
   const subtotal = list.reduce((sum, i) => sum + i.price * i.qty, 0);
   const totalQty = list.reduce((sum, i) => sum + i.qty, 0);
+  const emailIssue = wantsEmail ? emailProblem(email, emailTouched) : null;
   const shipping = form.district && cheapDistricts.includes(form.district) ? cheapPrice : defaultPrice;
 
   // The delayed lead capture and the events read the newest values through this.
@@ -274,6 +284,13 @@ export default function LandingCheckout({ page }) {
       return;
     }
 
+    // The e-mail is checked only when the customer ticked the box to give one.
+    if (wantsEmail && emailProblem(email, true)) {
+      setEmailTouched(true);
+      emailRef.current?.focus();
+      return;
+    }
+
     setErrors([]);
     setServerError("");
     setSubmitting(true);
@@ -284,6 +301,8 @@ export default function LandingCheckout({ page }) {
         customer_name: form.name.trim(),
         customer_phone: form.phone.trim(),
         customer_address: form.address.trim(),
+        // The customer's own address, or <phone>@nomail.com when the box is not ticked (same as the main checkout).
+        customer_email: orderEmail(form.phone, wantsEmail ? email : ""),
         district: form.district || "BD01", // as the old page: no district chosen means BD01
         items: Object.fromEntries(list.map((i) => [i.id, i.qty])),
         website: e.currentTarget.elements.website?.value ?? "",
@@ -506,6 +525,50 @@ export default function LandingCheckout({ page }) {
                 required
                 className="w-full rounded border p-3 text-base md:p-4"
               />
+            </div>
+
+            <div>
+              <label className="flex cursor-pointer select-none items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={wantsEmail}
+                  onChange={(e) => {
+                    setWantsEmail(e.target.checked);
+                    setEmailTouched(false);
+                  }}
+                  className="lp-check mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
+                />
+                <span>{t["email-optin"]}</span>
+              </label>
+
+              {wantsEmail && (
+                <div className="mt-3">
+                  <label htmlFor="customer-email" className="mb-1 block text-sm font-semibold md:text-base" style={heading}>
+                    {t.email} <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    id="customer-email"
+                    name="customer_email"
+                    ref={emailRef}
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => email && setEmailTouched(true)}
+                    onFocus={trackAddToCart}
+                    placeholder={t["email-placeholder"]}
+                    aria-invalid={Boolean(emailIssue)}
+                    className={`w-full rounded border p-3 text-base md:p-4 ${emailIssue ? "border-red-500" : ""}`}
+                  />
+                  {emailIssue && (
+                    <p role="alert" className="mt-1 text-xs text-red-600">
+                      {t[EMAIL_ERROR_TEXT[emailIssue]]}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
