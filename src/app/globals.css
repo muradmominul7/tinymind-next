@@ -62,6 +62,15 @@ body {
   top: calc(-1 * var(--hdr-hide, 0px));
 }
 
+/* Phones: when the logo row is hidden, leave most of its empty bottom padding (7px) visible. Without it the search row
+   touches the top edge of the screen and the item-count badge on the cart icon is cut off. The header's height
+   in the page does not change, only its sticky offset, so the page does not jump. */
+@media (max-width: 767px) {
+  .hdr[data-compact="true"] {
+    top: calc(-1 * var(--hdr-hide, 0px) + 7px);
+  }
+}
+
 .hdr[data-stuck="true"] {
   box-shadow: 0 2px 10px rgb(5 52 92 / 0.12);
 }
@@ -456,4 +465,16 @@ body {
 
 .scrollrow-btn:not(:disabled):active {
   transform: translateY(-50%) scale(0.94);
+}
+
+/* Phones: the item-count badge of the cart icon beside the search bar sits a little higher than the default. */
+.hdr-compact-cart a > span {
+  top: -0.3125rem;
+}
+
+/* Product page: while the sticky add-to-cart bar is visible, ProductActions sets --sticky-bar-h to the bar's
+   height. The same space is added at the bottom of the page, so the end of the footer can be scrolled up
+   above the bar instead of staying hidden behind it. Without the bar the variable is not set and nothing is added. */
+body {
+  padding-bottom: var(--sticky-bar-h, 0px);
 }
