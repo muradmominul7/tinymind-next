@@ -57,6 +57,8 @@ export default function CheckoutForm({
   const [pending, start] = useTransition();
   const latest = useRef("");
   const checkoutTracked = useRef(false);
+  const alertRef = useRef(null);
+  const [alertTick, setAlertTick] = useState(0);
 
   const set = (field) => (event) =>
     setValues((v) => ({ ...v, [field]: event.target.value }));
@@ -88,6 +90,13 @@ export default function CheckoutForm({
     trackInitiateCheckout(summary.trackItems);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values.phone]);
+
+  // A refusal (blocked, duplicate order, failed) is shown at the top of the form, and the page scrolls to it,
+  // wherever on the page the visitor tapped the order button.
+  useEffect(() => {
+    if (!failed) return;
+    alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [failed, alertTick]);
 
   function onDistrict(event) {
     const district = event.target.value;
@@ -139,8 +148,10 @@ export default function CheckoutForm({
       } else if (result.reason === "blocked") {
         setBlockMessage(result.message || "");
         setFailed("blocked");
+        setAlertTick((n) => n + 1);
       } else {
         setFailed(result.reason === "empty" ? "emptyCart" : "failed");
+        setAlertTick((n) => n + 1);
       }
     });
   }
@@ -177,6 +188,20 @@ export default function CheckoutForm({
         autoComplete="off"
         aria-hidden="true"
       />
+
+      {failed && (
+        <p
+          ref={alertRef}
+          role="alert"
+          className="order-first scroll-mt-28 whitespace-pre-line rounded-lg border-2 border-red-400 bg-red-100 p-5 text-center text-base font-semibold text-red-800 lg:col-span-2"
+        >
+          {failed === "emptyCart"
+            ? labels.emptyCart
+            : failed === "blocked" && blockMessage
+              ? blockMessage
+              : labels.failed}
+        </p>
+      )}
 
       <div className="space-y-5">
         <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
@@ -415,19 +440,6 @@ export default function CheckoutForm({
         {consentError && (
           <p role="alert" className="mt-1 text-sm text-red-600">
             {labels.consentRequired}
-          </p>
-        )}
-
-        {failed && (
-          <p
-            role="alert"
-            className="mt-4 whitespace-pre-line text-sm font-semibold text-red-600"
-          >
-            {failed === "emptyCart"
-              ? labels.emptyCart
-              : failed === "blocked" && blockMessage
-                ? blockMessage
-                : labels.failed}
           </p>
         )}
 
