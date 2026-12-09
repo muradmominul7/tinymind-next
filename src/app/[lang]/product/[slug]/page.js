@@ -3,11 +3,13 @@ import ProductActions from "@/components/ProductActions";
 import TrackView from "@/components/TrackView";
 import ProductGallery from "@/components/ProductGallery";
 import ProductTabs from "@/components/ProductTabs";
+import QuestionForm from "@/components/QuestionForm";
 import RelatedProducts from "@/components/RelatedProducts";
 import ReviewForm from "@/components/ReviewForm";
 import TrustBadges from "@/components/TrustBadges";
 import { bagistoFetch } from "@/lib/bagisto";
 import { getDictionary, getLocales, isLocale } from "@/lib/i18n";
+import { getQuestions } from "@/lib/questions";
 import { buildAlternates } from "@/lib/seo";
 import {
   decodeSlug,
@@ -146,10 +148,15 @@ export default async function ProductPage({ params }) {
     redirect(`/${lang}/product/${encodeURIComponent(canonical)}`);
   }
 
-  const [{ attributes, trust }, reviews] = await Promise.all([
+  const [{ attributes, trust }, reviews, questions] = await Promise.all([
     getProductExtras(id, lang),
     getReviews(id, lang),
+    getQuestions(id),
   ]);
+
+  const dateFormat = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-US", {
+    dateStyle: "medium",
+  });
 
   const tabs = [
     ...(product.description
@@ -213,6 +220,48 @@ export default async function ProductPage({ params }) {
         <p className="py-10 text-center text-lg">{t.product.noReviews}</p>
       )}
           <ReviewForm productId={product.id} lang={lang} labels={t.product.reviewForm} />
+        </div>
+      ),
+    },
+    {
+      id: "questions",
+      label: t.product.questions,
+      content: (
+        <div className="space-y-8">
+          {questions.length ? (
+            <ul className="space-y-6">
+              {questions.map((q) => (
+                <li key={q.id} className="border-b border-subtle pb-6">
+                  <p className="font-semibold text-heading">
+                    {q.name}
+                    {q.createdAt && (
+                      <span className="ml-3 text-sm font-normal">
+                        {dateFormat.format(new Date(q.createdAt))}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line">{q.question}</p>
+                  {q.answer ? (
+                    <div className="mt-3 rounded-xl bg-secondary p-4">
+                      <p className="text-sm font-semibold text-brand">
+                        {t.product.questionList.answer}
+                      </p>
+                      <p className="mt-1 whitespace-pre-line">{q.answer}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-sm italic">
+                      {t.product.questionList.awaiting}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-10 text-center text-lg">
+              {t.product.questionList.empty}
+            </p>
+          )}
+          <QuestionForm productId={product.id} lang={lang} labels={t.product.questionForm} />
         </div>
       ),
     },

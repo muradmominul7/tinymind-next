@@ -74,6 +74,26 @@
       "invalid": "Please fill in every field and choose a rating.",
       "loginRequired": "Please log in to write a review.",
       "loginLink": "Log in",
+      "failed": "Something went wrong. Please try again.",
+      "postingAs": "Reviewing as {name}",
+      "guestNotice": "Reviews from visitors who are not signed in appear after approval. If you sign in first, your review appears right away.",
+      "successPublished": "Thank you! Your review is now published."
+    },
+    "questions": "Questions & Answers",
+    "questionList": {
+      "empty": "No questions yet. Be the first to ask.",
+      "answer": "Answer",
+      "awaiting": "Waiting for an answer"
+    },
+    "questionForm": {
+      "title": "Ask about this product",
+      "postingAs": "Asking as {name}",
+      "name": "Your name",
+      "question": "Your question",
+      "submit": "Send question",
+      "sending": "Sending...",
+      "success": "Thank you! Your question has been added, we will answer soon.",
+      "invalid": "Please enter your name and your question.",
       "failed": "Something went wrong. Please try again."
     }
   },
