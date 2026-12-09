@@ -203,7 +203,8 @@ export default function CheckoutForm({
         </p>
       )}
 
-      <div className="space-y-5">
+      {/* Phone order: summary, then the fields, then payment / terms / button. Desktop: fields left, summary right. */}
+      <div className="order-2 space-y-5 lg:order-none">
         <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
 
         <div>
@@ -322,7 +323,8 @@ export default function CheckoutForm({
         )}
       </div>
 
-      <aside className="h-fit rounded-xl border border-subtle p-5">
+      <aside className="contents lg:block lg:h-fit lg:rounded-xl lg:border lg:border-subtle lg:p-5">
+        <div className="order-1 rounded-xl border border-subtle p-5 lg:order-none lg:rounded-none lg:border-0 lg:p-0">
         <h2 className="mb-4 text-xl font-bold text-heading">
           {labels.summary}
         </h2>
@@ -398,8 +400,11 @@ export default function CheckoutForm({
           </div>
         </div>
 
-        {/* Payment method, then the terms checkbox, then the button. */}
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-subtle p-4">
+        </div>
+
+        {/* Payment method, then the terms checkbox, then the button (desktop). On a phone this block sits under the fields. */}
+        <div className="order-3 lg:order-none">
+        <div className="flex items-center gap-3 rounded-xl border border-subtle p-4 lg:mt-5">
           <TruckIcon className="h-6 w-6 shrink-0 text-heading" />
           <div>
             <p className="font-semibold text-heading">{labels.cod}</p>
@@ -445,6 +450,7 @@ export default function CheckoutForm({
 
         {/* Desktop: the button sits under the summary. */}
         <div className="mt-4 hidden lg:block">{submit}</div>
+        </div>
       </aside>
 
       {/* Phone: the button floats at the bottom of the screen. Removed border-t border-subtle bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] to remove border*/}
