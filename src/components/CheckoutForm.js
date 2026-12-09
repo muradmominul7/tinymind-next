@@ -9,6 +9,7 @@ import {
   phoneProblem,
   validateCheckout,
 } from "@/lib/checkout";
+import { ensureDeviceHash } from "@/lib/device-hash";
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
 import Link from "next/link";
@@ -50,6 +51,8 @@ export default function CheckoutForm({
   const [agree, setAgree] = useState(true);
   const [consentError, setConsentError] = useState(false);
   const [failed, setFailed] = useState(null);
+  // The text of the order guard (blocked, duplicate order, too many tries): it comes from the shop.
+  const [blockMessage, setBlockMessage] = useState("");
   const [delivery, setDelivery] = useState({ status: "loading", price: 0 });
   const [pending, start] = useTransition();
   const latest = useRef("");
@@ -104,6 +107,7 @@ export default function CheckoutForm({
     setPhoneTouched(true);
     setEmailTouched(true);
     setFailed(null);
+    setBlockMessage("");
     setConsentError(!agree);
 
     const emailToSend = knownEmail || (wantsEmail ? email.trim() : "");
@@ -114,14 +118,27 @@ export default function CheckoutForm({
     });
     if (!agree || Object.keys(problems).length) return;
 
+    // Read before the async part: the event is gone by then.
+    const website = event.currentTarget.elements.website?.value ?? "";
+    const deviceHash = ensureDeviceHash();
+
     start(async () => {
-      const result = await placeOrder({ lang, ...values, email: emailToSend });
+      const result = await placeOrder({
+        lang,
+        ...values,
+        email: emailToSend,
+        website,
+        deviceHash,
+      });
       if (result.ok) {
         announceCart(0);
         const query = result.orderNo
           ? `?o=${encodeURIComponent(result.orderNo)}`
           : "";
         router.push(`/${lang}/order-success${query}`);
+      } else if (result.reason === "blocked") {
+        setBlockMessage(result.message || "");
+        setFailed("blocked");
       } else {
         setFailed(result.reason === "empty" ? "emptyCart" : "failed");
       }
@@ -151,6 +168,16 @@ export default function CheckoutForm({
       noValidate
       className="grid gap-8 pb-20 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10 lg:pb-0"
     >
+      {/* Honeypot: people never see it, bots fill it in */}
+      <input
+        type="text"
+        name="website"
+        className="hidden"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+      />
+
       <div className="space-y-5">
         <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
 
@@ -392,8 +419,15 @@ export default function CheckoutForm({
         )}
 
         {failed && (
-          <p role="alert" className="mt-4 text-sm font-semibold text-red-600">
-            {failed === "emptyCart" ? labels.emptyCart : labels.failed}
+          <p
+            role="alert"
+            className="mt-4 whitespace-pre-line text-sm font-semibold text-red-600"
+          >
+            {failed === "emptyCart"
+              ? labels.emptyCart
+              : failed === "blocked" && blockMessage
+                ? blockMessage
+                : labels.failed}
           </p>
         )}
 
