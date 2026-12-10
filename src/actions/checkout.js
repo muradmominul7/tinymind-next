@@ -5,7 +5,6 @@ import {
   cartApi,
   COOKIE_MAX_AGE,
   COUNT_COOKIE,
-  readCart,
   TOKEN_COOKIE,
 } from "@/lib/cart";
 import {
@@ -20,7 +19,7 @@ import {
 import { linkOrderToCustomer } from "@/lib/customer";
 import { districtByCode } from "@/lib/districts";
 import { isLocale } from "@/lib/i18n";
-import { attachOrderGuard, checkOrderGuard } from "@/lib/order-guard";
+import { postLead } from "@/lib/lead-server";
 import { saveOrderTracking } from "@/lib/order-tracking";
 import { cookies } from "next/headers";
 
@@ -79,22 +78,10 @@ export async function quoteDelivery({ lang, district }) {
   }
 }
 
-export async function placeOrder({
-  lang,
-  name,
-  phone,
-  district,
-  address,
-  email,
-  website,
-  deviceHash,
-}) {
+export async function placeOrder({ lang, name, phone, district, address, email }) {
   if (!(await isLocale(lang))) return { ok: false, reason: "failed" };
   if (district && !districtByCode(district))
     return { ok: false, reason: "failed" };
-
-  // Honeypot: people never see this field, bots fill it in. A bot is told the order worked, but nothing is placed.
-  if (website) return { ok: true, orderNo: null };
 
   // The e-mail is empty unless the customer chose to give one (or is signed in with a real one).
   const errors = validateCheckout({ phone, email });
@@ -103,24 +90,6 @@ export async function placeOrder({
   const jar = await cookies();
   const token = jar.get(TOKEN_COOKIE)?.value;
   if (!token) return { ok: false, reason: "empty" };
-
-  // Order guard (same rules as the landing pages, kept in tinymind-headless): blocked phone / IP / device,
-  // a duplicate active order of the same product, too many tries. The texts come from the backend.
-  const cart = await readCart(lang);
-  const productIds = (cart?.items ?? [])
-    .map((line) => Number(line.productId))
-    .filter((id) => Number.isInteger(id) && id > 0);
-  if (cart?.items?.length && !productIds.length) {
-    console.error("order guard: the cart lines have no productId, the duplicate check is skipped");
-  }
-
-  const guard = await checkOrderGuard({
-    lang,
-    phone: normalizePhone(phone),
-    deviceHash,
-    productIds,
-  });
-  if (!guard.ok) return { ok: false, reason: "blocked", message: guard.message };
 
   const { first, last } = splitName(name);
   const auth = { token, locale: lang };
@@ -180,8 +149,16 @@ export async function placeOrder({
     // Browser data for the Purchase event that is sent later, when the order is confirmed by phone.
     await saveOrderTracking({ orderId: order?.orderId ?? order?.id, lang });
 
-    // The device hash goes on the order, so the duplicate check can find it next time.
-    await attachOrderGuard({ orderId: order?.orderId ?? order?.id, deviceHash });
+    // The order is placed, so the lead of this phone number is no longer an abandoned checkout.
+    // A failure here is only logged: it must never change the result of the order.
+    try {
+      await postLead("recovered", {
+        phone: normalizePhone(phone),
+        order_id: order?.orderId ?? order?.id ?? 0,
+      });
+    } catch (error) {
+      log("lead recovered failed", error);
+    }
 
     const orderNo = order?.incrementId ?? null;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { placeOrder, quoteDelivery } from "@/actions/checkout";
+import { captureCheckoutLead } from "@/actions/lead";
 import Photo from "@/components/Photo";
 import { announceCart } from "@/lib/cart-events";
 import {
@@ -9,7 +10,7 @@ import {
   phoneProblem,
   validateCheckout,
 } from "@/lib/checkout";
-import { ensureDeviceHash } from "@/lib/device-hash";
+import { leadBrowserData, leadSessionKey } from "@/lib/lead-client";
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
 import Link from "next/link";
@@ -51,17 +52,54 @@ export default function CheckoutForm({
   const [agree, setAgree] = useState(true);
   const [consentError, setConsentError] = useState(false);
   const [failed, setFailed] = useState(null);
-  // The text of the order guard (blocked, duplicate order, too many tries): it comes from the shop.
-  const [blockMessage, setBlockMessage] = useState("");
   const [delivery, setDelivery] = useState({ status: "loading", price: 0 });
   const [pending, start] = useTransition();
   const latest = useRef("");
   const checkoutTracked = useRef(false);
-  const alertRef = useRef(null);
-  const [alertTick, setAlertTick] = useState(0);
 
-  const set = (field) => (event) =>
+  // ---- Lead capture: saves the half-filled form shortly after the customer stops typing ----
+  // The delayed save reads the newest values through "newest"; once the order is being placed it stops.
+  const captureTimer = useRef(null);
+  const ordering = useRef(false);
+  const newest = useRef({});
+  newest.current = { values, email, knownEmail, wantsEmail };
+
+  function scheduleCapture() {
+    clearTimeout(captureTimer.current);
+    captureTimer.current = setTimeout(() => {
+      if (ordering.current) return;
+      const { values: v, email: e, knownEmail: known, wantsEmail: wants } = newest.current;
+      const place = districts.find((d) => d.code === v.district);
+
+      captureCheckoutLead({
+        session_key: leadSessionKey(),
+        phone: v.phone.trim(),
+        email: known || (wants ? e.trim() : ""),
+        first_name: v.name.trim(),
+        address: v.address.trim(),
+        district: place?.name ?? "",
+        cart_items: summary.trackItems.map((i) => ({
+          name: i.name,
+          qty: i.quantity,
+          price: i.price,
+        })),
+        cart_total: summary.subtotal - summary.discount,
+        ...leadBrowserData(),
+      }).catch(() => {});
+    }, 2200);
+  }
+
+  useEffect(() => {
+    // A signed-in customer comes with the number filled in: that is already a lead.
+    if (initial?.phone) scheduleCapture();
+    return () => clearTimeout(captureTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const set = (field) => (event) => {
     setValues((v) => ({ ...v, [field]: event.target.value }));
+    scheduleCapture();
+  };
 
   // Asks the shop for the delivery charge. An empty district gives the default (highest) charge.
   async function quote(district) {
@@ -91,17 +129,11 @@ export default function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values.phone]);
 
-  // A refusal (blocked, duplicate order, failed) is shown at the top of the form, and the page scrolls to it,
-  // wherever on the page the visitor tapped the order button.
-  useEffect(() => {
-    if (!failed) return;
-    alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [failed, alertTick]);
-
   function onDistrict(event) {
     const district = event.target.value;
     setValues((v) => ({ ...v, district }));
     quote(district);
+    scheduleCapture();
   }
 
   // Warns while typing about mistakes typing more cannot fix; reports an unfinished number once the field is left.
@@ -116,7 +148,6 @@ export default function CheckoutForm({
     setPhoneTouched(true);
     setEmailTouched(true);
     setFailed(null);
-    setBlockMessage("");
     setConsentError(!agree);
 
     const emailToSend = knownEmail || (wantsEmail ? email.trim() : "");
@@ -127,31 +158,21 @@ export default function CheckoutForm({
     });
     if (!agree || Object.keys(problems).length) return;
 
-    // Read before the async part: the event is gone by then.
-    const website = event.currentTarget.elements.website?.value ?? "";
-    const deviceHash = ensureDeviceHash();
+    // No lead is saved while the order is being placed (a late save would bring the lead back).
+    clearTimeout(captureTimer.current);
+    ordering.current = true;
 
     start(async () => {
-      const result = await placeOrder({
-        lang,
-        ...values,
-        email: emailToSend,
-        website,
-        deviceHash,
-      });
+      const result = await placeOrder({ lang, ...values, email: emailToSend });
+      if (!result.ok) ordering.current = false;
       if (result.ok) {
         announceCart(0);
         const query = result.orderNo
           ? `?o=${encodeURIComponent(result.orderNo)}`
           : "";
         router.push(`/${lang}/order-success${query}`);
-      } else if (result.reason === "blocked") {
-        setBlockMessage(result.message || "");
-        setFailed("blocked");
-        setAlertTick((n) => n + 1);
       } else {
         setFailed(result.reason === "empty" ? "emptyCart" : "failed");
-        setAlertTick((n) => n + 1);
       }
     });
   }
@@ -179,32 +200,7 @@ export default function CheckoutForm({
       noValidate
       className="grid gap-8 pb-20 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10 lg:pb-0"
     >
-      {/* Honeypot: people never see it, bots fill it in */}
-      <input
-        type="text"
-        name="website"
-        className="hidden"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden="true"
-      />
-
-      {failed && (
-        <p
-          ref={alertRef}
-          role="alert"
-          className="order-first scroll-mt-28 whitespace-pre-line rounded-lg border-2 border-red-400 bg-red-100 p-5 text-center text-base font-semibold text-red-800 lg:col-span-2"
-        >
-          {failed === "emptyCart"
-            ? labels.emptyCart
-            : failed === "blocked" && blockMessage
-              ? blockMessage
-              : labels.failed}
-        </p>
-      )}
-
-      {/* Phone order: summary, then the fields, then payment / terms / button. Desktop: fields left, summary right. */}
-      <div className="order-2 space-y-5 lg:order-none">
+      <div className="space-y-5">
         <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
 
         <div>
@@ -305,7 +301,10 @@ export default function CheckoutForm({
                   type="email"
                   inputMode="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    scheduleCapture();
+                  }}
                   onBlur={() => email && setEmailTouched(true)}
                   autoComplete="email"
                   autoCapitalize="none"
@@ -323,8 +322,7 @@ export default function CheckoutForm({
         )}
       </div>
 
-      <aside className="contents lg:block lg:h-fit lg:rounded-xl lg:border lg:border-subtle lg:p-5">
-        <div className="order-1 rounded-xl border border-subtle p-5 lg:order-none lg:rounded-none lg:border-0 lg:p-0">
+      <aside className="h-fit rounded-xl border border-subtle p-5">
         <h2 className="mb-4 text-xl font-bold text-heading">
           {labels.summary}
         </h2>
@@ -400,11 +398,8 @@ export default function CheckoutForm({
           </div>
         </div>
 
-        </div>
-
-        {/* Payment method, then the terms checkbox, then the button (desktop). On a phone this block sits under the fields. */}
-        <div className="order-3 lg:order-none">
-        <div className="flex items-center gap-3 rounded-xl border border-subtle p-4 lg:mt-5">
+        {/* Payment method, then the terms checkbox, then the button. */}
+        <div className="mt-5 flex items-center gap-3 rounded-xl border border-subtle p-4">
           <TruckIcon className="h-6 w-6 shrink-0 text-heading" />
           <div>
             <p className="font-semibold text-heading">{labels.cod}</p>
@@ -448,9 +443,14 @@ export default function CheckoutForm({
           </p>
         )}
 
+        {failed && (
+          <p role="alert" className="mt-4 text-sm font-semibold text-red-600">
+            {failed === "emptyCart" ? labels.emptyCart : labels.failed}
+          </p>
+        )}
+
         {/* Desktop: the button sits under the summary. */}
         <div className="mt-4 hidden lg:block">{submit}</div>
-        </div>
       </aside>
 
       {/* Phone: the button floats at the bottom of the screen. Removed border-t border-subtle bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] to remove border*/}
