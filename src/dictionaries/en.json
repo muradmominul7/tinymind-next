@@ -140,7 +140,8 @@
       "phoneTooLong": "The number has more than 11 digits",
       "phoneShort": "The number needs 11 digits",
       "emailRequired": "Enter your email address",
-      "emailInvalid": "Enter a valid email address (e.g. name@example.com)"
+      "emailInvalid": "Enter a valid email address (e.g. name@example.com)",
+      "passwordShort": "The password must have at least 6 characters"
     },
     "optional": "Optional",
     "emailOptIn": "Send me order information",
@@ -149,7 +150,19 @@
     "consentBefore": "I agree to all",
     "consentAnd": "and",
     "consentAfter": "and placing this order.",
-    "consentRequired": "Please agree to the terms to place your order."
+    "consentRequired": "Please agree to the terms to place your order.",
+    "loginPrompt": "Already have an account?",
+    "loginLink": "Sign in",
+    "emailHint": "Add your email to get order updates and track your order.",
+    "createAccount": "Create an account with these details (faster next time)",
+    "accountPassword": "Account password",
+    "accountPasswordHint": "At least 6 characters.",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "paymentTitle": "Payment method",
+    "qtyFailed": "This quantity is not available right now.",
+    "accountCreated": "Your account has been created and you are signed in. You can now see your orders in your account.",
+    "accountFailed": "Your order was placed, but the account could not be created. An account may already exist with this email or mobile number."
   },
   "search": {
     "title": "Search",

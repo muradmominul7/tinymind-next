@@ -1,5 +1,6 @@
 "use client";
 
+import { updateCheckoutItem } from "@/actions/cart";
 import { placeOrder, quoteDelivery } from "@/actions/checkout";
 import { captureCheckoutLead } from "@/actions/lead";
 import Photo from "@/components/Photo";
@@ -17,7 +18,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import CouponBox from "./CouponBox";
-import { TruckIcon } from "./icons";
 
 // Colourful fields: teal border with a thicker bottom edge.
 const input =
@@ -25,6 +25,9 @@ const input =
 
 const buttonClass =
   "w-full rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt disabled:opacity-60";
+
+const step =
+  "px-3 py-1 text-lg leading-none text-brand disabled:opacity-40";
 
 export default function CheckoutForm({
   lang,
@@ -34,6 +37,7 @@ export default function CheckoutForm({
   initial,
   coupon,
   couponLabels,
+  qtyLabels,
   buyNow = false,
 }) {
   const router = useRouter();
@@ -45,16 +49,24 @@ export default function CheckoutForm({
     address: initial?.address ?? "",
   });
   const [phoneTouched, setPhoneTouched] = useState(false);
+  // "initial" exists only for a signed-in customer.
+  const isMember = Boolean(initial);
   // A signed-in customer with a real e-mail on the account is not asked: that address is used.
   const knownEmail = initial?.email ?? "";
-  const [wantsEmail, setWantsEmail] = useState(false);
+  // The e-mail is optional and always visible (marked "Optional"). A guest who gives a valid one
+  // is offered an account (needs a password); without a password it is only a copy of the order.
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
+  const [createAccount, setCreateAccount] = useState(false);
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
   const [agree, setAgree] = useState(true);
   const [consentError, setConsentError] = useState(false);
   const [failed, setFailed] = useState(null);
   const [delivery, setDelivery] = useState({ status: "loading", price: 0 });
   const [pending, start] = useTransition();
+  const [qtyBusy, startQty] = useTransition();
   const latest = useRef("");
   const checkoutTracked = useRef(false);
 
@@ -63,19 +75,19 @@ export default function CheckoutForm({
   const captureTimer = useRef(null);
   const ordering = useRef(false);
   const newest = useRef({});
-  newest.current = { values, email, knownEmail, wantsEmail };
+  newest.current = { values, email, knownEmail };
 
   function scheduleCapture() {
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => {
       if (ordering.current) return;
-      const { values: v, email: e, knownEmail: known, wantsEmail: wants } = newest.current;
+      const { values: v, email: e, knownEmail: known } = newest.current;
       const place = districts.find((d) => d.code === v.district);
 
       captureCheckoutLead({
         session_key: leadSessionKey(),
         phone: v.phone.trim(),
-        email: known || (wants ? e.trim() : ""),
+        email: known || (emailProblem(e, true) ? "" : e.trim()),
         first_name: v.name.trim(),
         address: v.address.trim(),
         district: place?.name ?? "",
@@ -137,27 +149,62 @@ export default function CheckoutForm({
     scheduleCapture();
   }
 
+  // Quantity buttons of the order summary. The server action refreshes this page with the new totals;
+  // the delivery charge is asked for again afterwards, and the order button waits until all of it is done.
+  function changeQty(item, quantity) {
+    if (qtyBusy || quantity < 1 || quantity > 99) return;
+    setFailed(null);
+
+    startQty(async () => {
+      const result = await updateCheckoutItem({
+        itemId: item.id,
+        quantity,
+        lang,
+        buyNow,
+      });
+
+      if (!result.ok) {
+        setFailed("qty");
+        return;
+      }
+      // A "buy now" cart does not touch the normal cart, so its badge stays as it is.
+      if (!buyNow) announceCart(result.count);
+      await quote(values.district);
+      scheduleCapture();
+    });
+  }
+
   // Warns while typing about mistakes typing more cannot fix; reports an unfinished number once the field is left.
   const phoneIssue = phoneProblem(values.phone, phoneTouched);
+  // The e-mail is optional: an empty field is never a problem.
   const emailIssue =
-    wantsEmail && !knownEmail ? emailProblem(email, emailTouched) : null;
+    !knownEmail && email.trim() ? emailProblem(email, emailTouched) : null;
+  // The account offer shows for a guest once the e-mail looks right.
+  const canOfferAccount =
+    !isMember && !knownEmail && email.trim() !== "" && !emailProblem(email, true);
+  const wantsAccount = canOfferAccount && createAccount;
+  const passwordIssue =
+    wantsAccount && passwordTouched && password.length < 6
+      ? "passwordShort"
+      : null;
 
-  // Only the phone number and the terms checkbox can stop the order (and the e-mail, but only when the
-  // customer ticked the box to give one). Name, district and address are asked for but never block it.
+  // Only the phone number and the terms checkbox can stop the order (and the e-mail, when one is typed,
+  // and the password, when an account is asked for). Name, district and address are asked for but never block it.
   function onSubmit(event) {
     event.preventDefault();
     setPhoneTouched(true);
     setEmailTouched(true);
+    setPasswordTouched(true);
     setFailed(null);
     setConsentError(!agree);
 
-    const emailToSend = knownEmail || (wantsEmail ? email.trim() : "");
+    const emailToSend = knownEmail || email.trim();
     const problems = validateCheckout({
       phone: values.phone,
       email: emailToSend,
-      wantsEmail: wantsEmail && !knownEmail,
     });
-    if (!agree || Object.keys(problems).length) return;
+    const passwordBad = wantsAccount && password.length < 6;
+    if (!agree || Object.keys(problems).length || passwordBad) return;
 
     // No lead is saved while the order is being placed (a late save would bring the lead back).
     clearTimeout(captureTimer.current);
@@ -169,15 +216,19 @@ export default function CheckoutForm({
         ...values,
         email: emailToSend,
         buyNow,
+        createAccount: wantsAccount,
+        password: wantsAccount ? password : "",
       });
       if (!result.ok) ordering.current = false;
       if (result.ok) {
         // A "buy now" order does not touch the normal cart, so its badge stays as it is.
         if (!buyNow) announceCart(0);
-        const query = result.orderNo
-          ? `?o=${encodeURIComponent(result.orderNo)}`
-          : "";
-        router.push(`/${lang}/order-success${query}`);
+        const query = new URLSearchParams();
+        if (result.orderNo) query.set("o", result.orderNo);
+        if (result.account && result.account !== "none")
+          query.set("acc", result.account);
+        const text = query.toString();
+        router.push(`/${lang}/order-success${text ? `?${text}` : ""}`);
       } else {
         setFailed(result.reason === "empty" ? "emptyCart" : "failed");
       }
@@ -194,12 +245,25 @@ export default function CheckoutForm({
     </span>
   );
   const link = "font-medium text-brand underline hover:text-brand-alt";
+  // After signing in at the login page the customer comes back to this same checkout (also in "buy now" mode).
+  const backTo = `/${lang}/checkout${buyNow ? "?mode=buy-now" : ""}`;
 
   const submit = (
-    <button type="submit" disabled={pending} className={buttonClass}>
+    <button
+      type="submit"
+      disabled={pending || qtyBusy}
+      className={buttonClass}
+    >
       {pending ? labels.placing : labels.placeOrder}
     </button>
   );
+
+  const failedText =
+    failed === "emptyCart"
+      ? labels.emptyCart
+      : failed === "qty"
+        ? labels.qtyFailed
+        : labels.failed;
 
   return (
     <form
@@ -208,11 +272,25 @@ export default function CheckoutForm({
       className="grid gap-8 pb-20 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10 lg:pb-0"
     >
       <div className="space-y-5">
-        <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
+        <div>
+          <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
+          {!isMember && (
+            <p className="mt-1 text-sm">
+              {labels.loginPrompt}{" "}
+              <Link
+                href={`/${lang}/login?next=${encodeURIComponent(backTo)}`}
+                className={link}
+              >
+                {labels.loginLink}
+              </Link>
+            </p>
+          )}
+        </div>
 
         <div>
           <label htmlFor="co-name" className={label}>
             {labels.name}
+            {star}
           </label>
           <input
             id="co-name"
@@ -281,47 +359,95 @@ export default function CheckoutForm({
           />
         </div>
 
-        {/* A copy of the order by e-mail is optional: the box is off, and the e-mail field opens only when it is ticked. */}
+        {/* The e-mail is optional and always visible. A valid one opens the offer to create an account. */}
         {!knownEmail && (
           <div>
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={wantsEmail}
-                onChange={(e) => {
-                  setWantsEmail(e.target.checked);
-                  setEmailTouched(false);
-                }}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-              />
-              <span>{labels.emailOptIn}</span>
+            <label htmlFor="co-email" className={label}>
+              {labels.emailField}
+              <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal text-body">
+                {labels.optional}
+              </span>
             </label>
+            <input
+              id="co-email"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailTouched(false);
+                scheduleCapture();
+              }}
+              onBlur={() => email && setEmailTouched(true)}
+              autoComplete="email"
+              autoCapitalize="none"
+              aria-invalid={Boolean(emailIssue)}
+              className={input}
+            />
+            {emailIssue ? (
+              <p role="alert" className="mt-1 text-sm text-red-600">
+                {labels.errors[emailIssue]}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm">{labels.emailHint}</p>
+            )}
 
-            {wantsEmail && (
+            {canOfferAccount && (
               <div className="mt-3">
-                <label htmlFor="co-email" className={label}>
-                  {labels.emailField}
-                  {star}
+                <label className="flex cursor-pointer items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={createAccount}
+                    onChange={(e) => {
+                      setCreateAccount(e.target.checked);
+                      setPasswordTouched(false);
+                      if (!e.target.checked) setPassword("");
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                  />
+                  <span>{labels.createAccount}</span>
                 </label>
-                <input
-                  id="co-email"
-                  type="email"
-                  inputMode="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    scheduleCapture();
-                  }}
-                  onBlur={() => email && setEmailTouched(true)}
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  aria-invalid={Boolean(emailIssue)}
-                  className={input}
-                />
-                {emailIssue && (
-                  <p role="alert" className="mt-1 text-sm text-red-600">
-                    {labels.errors[emailIssue]}
-                  </p>
+
+                {createAccount && (
+                  <div className="mt-3">
+                    <label htmlFor="co-password" className={label}>
+                      {labels.accountPassword}
+                      {star}
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="co-password"
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setPasswordTouched(true);
+                        }}
+                        autoComplete="new-password"
+                        aria-invalid={Boolean(passwordIssue)}
+                        className={`${input} pr-20`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-pressed={showPassword}
+                        className="absolute inset-y-0 right-0 px-4 text-sm font-semibold text-brand hover:text-brand-alt"
+                      >
+                        {showPassword
+                          ? labels.hidePassword
+                          : labels.showPassword}
+                      </button>
+                    </div>
+                    {passwordIssue ? (
+                      <p role="alert" className="mt-1 text-sm text-red-600">
+                        {labels.errors[passwordIssue]}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-sm">
+                        {labels.accountPasswordHint}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -334,25 +460,63 @@ export default function CheckoutForm({
           {labels.summary}
         </h2>
 
-        <ul className="divide-y divide-subtle">
+        <ul
+          className={`divide-y divide-subtle ${qtyBusy ? "opacity-60" : ""}`}
+          aria-busy={qtyBusy}
+        >
           {summary.items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 py-3">
-              {item.image && (
-                <Photo
-                  src={item.image}
-                  alt=""
-                  width={64}
-                  height={64}
-                  sizes="64px"
-                  className="h-16 w-16 rounded-lg object-cover"
-                />
-              )}
-              <p className="line-clamp-2 min-w-0 flex-1 text-heading">
-                {item.name}
-              </p>
+            <li key={item.id} className="flex items-start gap-3 py-3">
+              <div className="relative shrink-0">
+                {item.image ? (
+                  <Photo
+                    src={item.image}
+                    alt=""
+                    width={64}
+                    height={64}
+                    sizes="64px"
+                    className="h-16 w-16 rounded-lg object-cover"
+                  />
+                ) : (
+                  <div className="h-16 w-16 rounded-lg bg-secondary" />
+                )}
+                <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-body px-1 text-xs font-semibold text-white">
+                  {item.quantityText}
+                </span>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-heading">{item.name}</p>
+                <div
+                  role="group"
+                  aria-label={qtyLabels.quantity}
+                  className="mt-2 inline-flex items-center rounded-lg border border-brand"
+                >
+                  <button
+                    type="button"
+                    aria-label={qtyLabels.decrease}
+                    disabled={qtyBusy || item.quantity <= 1}
+                    onClick={() => changeQty(item, item.quantity - 1)}
+                    className={step}
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-sm font-semibold text-heading">
+                    {item.quantityText}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={qtyLabels.increase}
+                    disabled={qtyBusy || item.quantity >= 99}
+                    onClick={() => changeQty(item, item.quantity + 1)}
+                    className={step}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
               <p className="whitespace-nowrap font-semibold text-heading">
-                {item.totalText}{" "}
-                <span className="font-normal">× {item.quantityText}</span>
+                {item.totalText}
               </p>
             </li>
           ))}
@@ -406,14 +570,25 @@ export default function CheckoutForm({
           </div>
         </div>
 
-        {/* Payment method, then the terms checkbox, then the button. */}
-        <div className="mt-5 flex items-center gap-3 rounded-xl border border-subtle p-4">
-          <TruckIcon className="h-6 w-6 shrink-0 text-heading" />
-          <div>
-            <p className="font-semibold text-heading">{labels.cod}</p>
-            <p className="text-sm">{labels.codText}</p>
-          </div>
-        </div>
+        {/* Payment method (cash on delivery is the only one for now), then the terms checkbox, then the button. */}
+        <h3 className="mb-2 mt-5 font-semibold text-heading">
+          {labels.paymentTitle}
+        </h3>
+        <label className="flex items-start gap-3 rounded-xl border-2 border-brand p-4">
+          <input
+            type="radio"
+            name="payment"
+            checked
+            readOnly
+            className="mt-1 h-4 w-4 shrink-0 accent-brand"
+          />
+          <span>
+            <span className="block font-semibold text-heading">
+              {labels.cod}
+            </span>
+            <span className="block text-sm">{labels.codText}</span>
+          </span>
+        </label>
 
         <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
           <input
@@ -453,7 +628,7 @@ export default function CheckoutForm({
 
         {failed && (
           <p role="alert" className="mt-4 text-sm font-semibold text-red-600">
-            {failed === "emptyCart" ? labels.emptyCart : labels.failed}
+            {failedText}
           </p>
         )}
 
@@ -461,7 +636,7 @@ export default function CheckoutForm({
         <div className="mt-4 hidden lg:block">{submit}</div>
       </aside>
 
-      {/* Phone: the button floats at the bottom of the screen. Removed border-t border-subtle bg-white p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] to remove border*/}
+      {/* Phone: the button floats at the bottom of the screen. */}
       <div className="fixed inset-x-0 bottom-5 z-40 lg:hidden">{submit}</div>
     </form>
   );

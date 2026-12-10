@@ -18,6 +18,8 @@ export default async function OrderSuccessPage({ params, searchParams }) {
   const query = await searchParams;
   const raw = typeof query?.o === "string" ? query.o : "";
   const orderNo = /^[\w-]{1,30}$/.test(raw) ? raw : null;
+  // Set by the checkout when the customer asked for an account: "created" or "failed".
+  const account = ["created", "failed"].includes(query?.acc) ? query.acc : null;
 
   return (
     <section className="py-10 text-center">
@@ -25,6 +27,16 @@ export default async function OrderSuccessPage({ params, searchParams }) {
       {orderNo && (
         <p className="mb-6 text-lg">
           {t.checkout.orderNumber}: <span className="font-bold text-brand">{orderNo}</span>
+        </p>
+      )}
+      {account && (
+        <p
+          role="status"
+          className={`mx-auto mb-6 max-w-md rounded-lg px-4 py-3 text-sm ${
+            account === "created" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
+          }`}
+        >
+          {account === "created" ? t.checkout.accountCreated : t.checkout.accountFailed}
         </p>
       )}
       <Link

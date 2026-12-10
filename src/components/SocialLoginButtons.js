@@ -37,7 +37,7 @@ function FacebookF() {
 // "Sign in / sign up with social media". Google: Google's own round button (an ID token goes to Bagisto).
 // Facebook: the Facebook login window (an access token goes to Bagisto). Bagisto checks the token with the
 // provider, finds or creates the customer and answers with the customer token (see actions/auth.js).
-export default function SocialLoginButtons({ lang, providers, labels }) {
+export default function SocialLoginButtons({ lang, providers, labels, next = null }) {
   const { google, facebook, previewGoogle, previewFacebook } = providers;
   const googleRef = useRef(null);
   const submitRef = useRef(null);
@@ -47,7 +47,7 @@ export default function SocialLoginButtons({ lang, providers, labels }) {
   submitRef.current = (provider, token) => {
     setError(null);
     startTransition(async () => {
-      const result = await socialLoginAction(lang, provider, token);
+      const result = await socialLoginAction(lang, provider, token, next);
       if (result?.error) setError(result.error);
     });
   };

@@ -59,6 +59,7 @@ export default async function CheckoutPage({ params, searchParams }) {
     items: lines.map((line) => ({
       id: line.id,
       name: line.name,
+      quantity: Number(line.quantity) || 1,
       quantityText: number.format(line.quantity),
       image: cartImage(line),
       totalText: formatPrice(line.total, lang),
@@ -78,6 +79,11 @@ export default async function CheckoutPage({ params, searchParams }) {
         initial={initial}
         coupon={coupon}
         couponLabels={t.cart.coupon}
+        qtyLabels={{
+          quantity: t.cart.quantity,
+          decrease: t.cart.decrease,
+          increase: t.cart.increase,
+        }}
         buyNow={buyNow}
       />
     </section>

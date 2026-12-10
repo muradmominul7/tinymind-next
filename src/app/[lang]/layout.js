@@ -1,8 +1,10 @@
 import CartWidget from "@/components/CartWidget";
+import CheckoutHeader from "@/components/CheckoutHeader";
 import ContactWidget from "@/components/ContactWidget";
 import Footer from "@/components/Footer";
 import FooterGate from "@/components/FooterGate";
 import Header from "@/components/Header";
+import HeaderGate from "@/components/HeaderGate";
 import SiteTracking from "@/components/SiteTracking";
 import SocialProof from "@/components/SocialProof";
 import { getContactWidget } from "@/lib/contact-widget";
@@ -93,7 +95,9 @@ export default async function RootLayout({ children, params }) {
     >
       <body className="min-h-screen bg-page text-body antialiased">
         <SiteTracking />
-        <Header lang={lang} t={t} />
+        <HeaderGate minimal={<CheckoutHeader lang={lang} name={t.site.name} />}>
+          <Header lang={lang} t={t} />
+        </HeaderGate>
         <main className="mx-auto w-full max-w-site px-4 py-6">{children}</main>
         <FooterGate>
           <Footer lang={lang} t={t} />

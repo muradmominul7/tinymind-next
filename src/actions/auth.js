@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthTexts } from "@/lib/auth-texts";
 import { isLocale } from "@/lib/i18n";
+import { safeNext } from "@/lib/safe-next";
 import {
   clearCustomerCookies,
   customerApi,
@@ -66,7 +67,8 @@ export async function loginAction(_previous, formData) {
   if (!token) return { ...keep, error: t.errors.invalidLogin };
 
   setCustomerCookies(await cookies(), token);
-  redirect(`/${lang}/account`);
+  // Coming from the checkout, the customer goes back to it; otherwise to the account page.
+  redirect(safeNext(formData.get("next"), lang) ?? `/${lang}/account`);
 }
 
 export async function registerAction(_previous, formData) {
@@ -252,7 +254,7 @@ export async function changeEmailAction(_previous, formData) {
 // Signs in with Google or Facebook. The browser got a token from the provider; Bagisto checks it with the
 // provider (Google: an ID token, Facebook: an access token), finds the customer by the provider's id or by the
 // email, creates one if there is none, and answers with the customer token like a normal sign in.
-export async function socialLoginAction(lang, provider, token) {
+export async function socialLoginAction(lang, provider, token, next = null) {
   const safeLang = (await isLocale(lang)) ? lang : null;
   const t = await getAuthTexts(safeLang ?? "en");
 
@@ -284,5 +286,5 @@ export async function socialLoginAction(lang, provider, token) {
   }
 
   setCustomerCookies(await cookies(), customerToken);
-  redirect(`/${safeLang}/account`);
+  redirect(safeNext(next, safeLang) ?? `/${safeLang}/account`);
 }

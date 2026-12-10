@@ -103,8 +103,9 @@ export async function tinymindPost(path, body) {
 // The checkout works with the cart token, so the order starts as a guest order; tinymind-headless
 // (POST /api/tinymind/link-order) turns it into the customer's order. Needs ORDER_LINK_TOKEN (same value in
 // tinymind-headless/.env). Never throws and never blocks the order: a refusal only means a guest order.
-export async function linkOrderToCustomer(orderId) {
-  const customerToken = await getCustomerToken();
+export async function linkOrderToCustomer(orderId, tokenOverride = null) {
+  // tokenOverride: the token of an account that was made a moment ago in the same request.
+  const customerToken = tokenOverride ?? (await getCustomerToken());
   const secret = process.env.ORDER_LINK_TOKEN;
   const base = process.env.BAGISTO_URL;
   const id = Number(orderId);

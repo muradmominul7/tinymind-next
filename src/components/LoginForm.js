@@ -7,12 +7,13 @@ import PasswordField from "./PasswordField";
 
 const field = "mt-1 block w-full rounded-lg border border-subtle bg-white px-3 py-2.5 text-body outline-none focus:border-brand";
 
-export default function LoginForm({ lang, labels, common }) {
+export default function LoginForm({ lang, labels, common, next = null }) {
   const [state, action, pending] = useActionState(loginAction, { error: null, email: "" });
 
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="lang" value={lang} />
+      {next && <input type="hidden" name="next" value={next} />}
 
       <label className="block text-sm font-medium text-heading">
         {labels.identifier}

@@ -12,13 +12,20 @@ import {
 import {
   ADDRESS_FALLBACK,
   CITY_FALLBACK,
+  emailProblem,
   NO_DISTRICT_STATE,
   normalizePhone,
   orderEmail,
   splitName,
   validateCheckout,
 } from "@/lib/checkout";
-import { linkOrderToCustomer } from "@/lib/customer";
+import {
+  customerApi,
+  getCustomerToken,
+  linkOrderToCustomer,
+  pickToken,
+  setCustomerCookies,
+} from "@/lib/customer";
 import { districtByCode } from "@/lib/districts";
 import { isLocale } from "@/lib/i18n";
 import { postLead } from "@/lib/lead-server";
@@ -39,6 +46,45 @@ function rates(token, lang) {
     locale: lang,
     revalidate: 0,
   });
+}
+
+// Opens an account with the details of the order that was just placed, signs the customer in and attaches
+// the order to it. Never throws and never touches the order: false only means "no account".
+async function openAccount({ lang, name, phone, email, password, orderId }) {
+  const mail = String(email ?? "").trim().toLowerCase();
+  if (emailProblem(mail, true) || String(password ?? "").length < 6) return false;
+
+  const { first, last } = splitName(name);
+
+  try {
+    await customerApi("/customers", {
+      method: "POST",
+      body: {
+        firstName: first.slice(0, 100),
+        lastName: last.slice(0, 100),
+        email: mail,
+        phone: normalizePhone(phone),
+        password,
+        confirmPassword: password,
+      },
+      locale: lang,
+    });
+
+    const answer = await customerApi("/customer/login", {
+      method: "POST",
+      body: { email: mail, password },
+      locale: lang,
+    });
+    const token = answer?.success === false ? null : pickToken(answer);
+    if (!token) return false;
+
+    setCustomerCookies(await cookies(), token);
+    await linkOrderToCustomer(orderId, token);
+    return true;
+  } catch (error) {
+    log("account after order failed", error);
+    return false;
+  }
 }
 
 // The district is optional. Without one the state is something the delivery rules do not know,
@@ -89,6 +135,8 @@ export async function placeOrder({
   address,
   email,
   buyNow = false,
+  createAccount = false,
+  password = "",
 }) {
   if (!(await isLocale(lang))) return { ok: false, reason: "failed" };
   if (district && !districtByCode(district))
@@ -162,6 +210,21 @@ export async function placeOrder({
     // A signed-in customer: attach the order to the account (a guest order is left as it is).
     await linkOrderToCustomer(order?.orderId ?? order?.id);
 
+    // A guest who asked for an account (e-mail + password on the checkout form) gets one now.
+    // A failure (for example an account with this e-mail already exists) never changes the order.
+    let account = "none";
+    if (createAccount === true && !(await getCustomerToken())) {
+      const opened = await openAccount({
+        lang,
+        name,
+        phone,
+        email,
+        password,
+        orderId: order?.orderId ?? order?.id,
+      });
+      account = opened ? "created" : "failed";
+    }
+
     // Browser data for the Purchase event that is sent later, when the order is confirmed by phone.
     await saveOrderTracking({ orderId: order?.orderId ?? order?.id, lang });
 
@@ -178,7 +241,7 @@ export async function placeOrder({
 
     const orderNo = order?.incrementId ?? null;
 
-    return { ok: true, orderNo: orderNo === null ? null : String(orderNo) };
+    return { ok: true, orderNo: orderNo === null ? null : String(orderNo), account };
   } catch (error) {
     log("placeOrder failed", error);
     return { ok: false, reason: "failed" };

@@ -123,3 +123,29 @@ export async function removeCartItem({ itemId, lang }) {
   revalidatePath(`/${lang}/cart`);
   return result;
 }
+
+// Changes the quantity of a line from the checkout page. Works for the normal cart and for the separate
+// "buy now" cart (which updateCartItem does not know). The checkout page is refreshed with the new totals.
+export async function updateCheckoutItem({ itemId, quantity, lang, buyNow = false }) {
+  const id = toInt(itemId, 1, 1_000_000_000);
+  const qty = toInt(quantity, 1, 99);
+  if (!id || !qty || !(await isLocale(lang))) return invalid;
+
+  if (buyNow !== true) {
+    const result = await withCart(lang, "/update-cart-item", { cartItemId: id, quantity: qty });
+    revalidatePath(`/${lang}/checkout`);
+    return result;
+  }
+
+  const token = (await cookies()).get(BUYNOW_COOKIE)?.value;
+  if (!token) return invalid;
+
+  try {
+    const cart = await cartApi("/update-cart-item", { cartItemId: id, quantity: qty }, { token, locale: lang });
+    revalidatePath(`/${lang}/checkout`);
+    return { ok: cart.success !== false, count: Number(cart.itemsQty) || 0 };
+  } catch (error) {
+    console.error("buy now quantity failed", error.message);
+    return invalid;
+  }
+}
