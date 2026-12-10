@@ -3,7 +3,14 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { isLocale } from "@/lib/i18n";
-import { cartApi, COOKIE_MAX_AGE, COUNT_COOKIE, TOKEN_COOKIE } from "@/lib/cart";
+import {
+  BUYNOW_COOKIE,
+  BUYNOW_MAX_AGE,
+  cartApi,
+  COOKIE_MAX_AGE,
+  COUNT_COOKIE,
+  TOKEN_COOKIE,
+} from "@/lib/cart";
 
 const base = {
   secure: process.env.NODE_ENV === "production",
@@ -59,6 +66,34 @@ export async function addToCart({ productId, quantity = 1, lang }) {
   if (!id || !qty || !(await isLocale(lang))) return invalid;
 
   return withCart(lang, "/add-product-in-cart", { productId: id, quantity: qty });
+}
+
+// "Buy now": puts only this product into a brand-new, separate cart and remembers it in its own cookie.
+// The visitor's normal cart (token and count cookies) is left exactly as it was.
+export async function addBuyNowItem({ productId, quantity = 1, lang }) {
+  const id = toInt(productId, 1, 1_000_000_000);
+  const qty = toInt(quantity, 1, 99);
+  if (!id || !qty || !(await isLocale(lang))) return { ok: false };
+
+  try {
+    const token = await newToken();
+    const cart = await cartApi(
+      "/add-product-in-cart",
+      { productId: id, quantity: qty },
+      { token, locale: lang },
+    );
+    if (cart.success === false) return { ok: false };
+
+    (await cookies()).set(BUYNOW_COOKIE, token, {
+      ...base,
+      maxAge: BUYNOW_MAX_AGE,
+      httpOnly: true,
+    });
+    return { ok: true };
+  } catch (error) {
+    console.error("buy now action failed", error.message);
+    return { ok: false };
+  }
 }
 
 export async function updateCartItem({ itemId, quantity, lang }) {

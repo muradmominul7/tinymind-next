@@ -1,5 +1,5 @@
 import CheckoutForm from "@/components/CheckoutForm";
-import { cartImage, readCart } from "@/lib/cart";
+import { BUYNOW_MODE, cartImage, readCart } from "@/lib/cart";
 import { hasActiveCoupons } from "@/lib/coupons";
 import { getCheckoutDefaults } from "@/lib/customer";
 import { districtByCode, districtOptions } from "@/lib/districts";
@@ -18,11 +18,15 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function CheckoutPage({ params }) {
+export default async function CheckoutPage({ params, searchParams }) {
   const { lang } = await params;
   if (!(await isLocale(lang))) notFound();
 
-  const cart = await readCart(lang);
+  // ?mode=buy-now = the separate cart made by the "buy now" button; otherwise the normal cart.
+  const { mode } = await searchParams;
+  const buyNow = mode === BUYNOW_MODE;
+
+  const cart = await readCart(lang, { buyNow });
   const lines = cart?.items ?? [];
   if (!lines.length) redirect(`/${lang}/cart`);
 
@@ -74,6 +78,7 @@ export default async function CheckoutPage({ params }) {
         initial={initial}
         coupon={coupon}
         couponLabels={t.cart.coupon}
+        buyNow={buyNow}
       />
     </section>
   );

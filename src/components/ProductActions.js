@@ -1,7 +1,6 @@
 "use client";
 
-import { addToCart } from "@/actions/cart";
-import { announceCart } from "@/lib/cart-events";
+import { addBuyNowItem } from "@/actions/cart";
 import { trackAddToCart } from "@/lib/tracking-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -9,7 +8,7 @@ import AddToCartButton from "./AddToCartButton";
 import WishlistHeart from "./WishlistHeart";
 import Photo from "@/components/Photo";
 
-// Quantity picker, "add to cart" and "buy now" (adds the product, then opens the cart).
+// Quantity picker, "add to cart" and "buy now" (puts only this product in a separate cart, then opens the checkout).
 // Also renders a sticky bottom bar (image, name, price, both buttons) that shows
 // only while the main block above is out of the viewport.
 export default function ProductActions({
@@ -73,11 +72,10 @@ export default function ProductActions({
 
   function buyNow() {
     start(async () => {
-      const result = await addToCart({ productId, quantity: qty, lang });
+      const result = await addBuyNowItem({ productId, quantity: qty, lang });
       if (result.ok) {
-        announceCart(result.count);
         if (track) trackAddToCart([{ ...track, quantity: qty }]);
-        router.push(`/${lang}/cart`);
+        router.push(`/${lang}/checkout?mode=buy-now`);
       } else {
         setFailed(true);
       }

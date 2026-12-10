@@ -2,10 +2,12 @@
 
 import { bagistoFetch } from "@/lib/bagisto";
 import {
+  BUYNOW_COOKIE,
   cartApi,
   COOKIE_MAX_AGE,
   COUNT_COOKIE,
   TOKEN_COOKIE,
+  tokenCookieName,
 } from "@/lib/cart";
 import {
   ADDRESS_FALLBACK,
@@ -52,8 +54,9 @@ function placeFields(district) {
 
 // Shows the delivery charge for a district (or the default one when district is "") before the order is placed.
 // It saves a throw-away address on the cart; the real one replaces it when the order is placed.
-export async function quoteDelivery({ lang, district }) {
-  const token = (await cookies()).get(TOKEN_COOKIE)?.value;
+// buyNow = true: the separate "buy now" cart is used instead of the normal cart.
+export async function quoteDelivery({ lang, district, buyNow = false }) {
+  const token = (await cookies()).get(tokenCookieName(buyNow))?.value;
   if (!(await isLocale(lang)) || !token) return { ok: false };
   if (district && !districtByCode(district)) return { ok: false };
 
@@ -78,7 +81,15 @@ export async function quoteDelivery({ lang, district }) {
   }
 }
 
-export async function placeOrder({ lang, name, phone, district, address, email }) {
+export async function placeOrder({
+  lang,
+  name,
+  phone,
+  district,
+  address,
+  email,
+  buyNow = false,
+}) {
   if (!(await isLocale(lang))) return { ok: false, reason: "failed" };
   if (district && !districtByCode(district))
     return { ok: false, reason: "failed" };
@@ -88,7 +99,7 @@ export async function placeOrder({ lang, name, phone, district, address, email }
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const jar = await cookies();
-  const token = jar.get(TOKEN_COOKIE)?.value;
+  const token = jar.get(tokenCookieName(buyNow))?.value;
   if (!token) return { ok: false, reason: "empty" };
 
   const { first, last } = splitName(name);
@@ -134,14 +145,19 @@ export async function placeOrder({ lang, name, phone, district, address, email }
     );
 
     // The cart is closed once it becomes an order: forget its token.
-    jar.delete(TOKEN_COOKIE);
-    jar.set(COUNT_COOKIE, "0", {
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: COOKIE_MAX_AGE,
-      httpOnly: false,
-    });
+    // A "buy now" order leaves the visitor's normal cart (and its count) alone.
+    if (buyNow === true) {
+      jar.delete(BUYNOW_COOKIE);
+    } else {
+      jar.delete(TOKEN_COOKIE);
+      jar.set(COUNT_COOKIE, "0", {
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: COOKIE_MAX_AGE,
+        httpOnly: false,
+      });
+    }
 
     // A signed-in customer: attach the order to the account (a guest order is left as it is).
     await linkOrderToCustomer(order?.orderId ?? order?.id);

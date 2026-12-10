@@ -9,7 +9,7 @@ import { applyCoupon, removeCoupon } from "@/actions/coupon";
 // `onChanged` runs after a coupon was applied or removed; without it the page is refreshed (cart and checkout
 // pages). The cart drawer passes its own reload.
 // It is not a <form>, because the checkout page puts it inside the order form.
-export default function CouponBox({ lang, applied, labels, onChanged, className = "mb-4 border-b border-subtle pb-4" }) {
+export default function CouponBox({ lang, applied, labels, onChanged, buyNow = false, className = "mb-4 border-b border-subtle pb-4" }) {
   const router = useRouter();
   const inputId = `coupon-${useId()}`; // the box can be on the page twice (cart page and cart drawer)
   const [code, setCode] = useState("");
@@ -29,7 +29,7 @@ export default function CouponBox({ lang, applied, labels, onChanged, className 
 
     setError("");
     startTransition(async () => {
-      const result = await applyCoupon({ lang, code: value });
+      const result = await applyCoupon({ lang, code: value, buyNow });
 
       if (result.ok) {
         setCode("");
@@ -45,7 +45,7 @@ export default function CouponBox({ lang, applied, labels, onChanged, className 
 
     setError("");
     startTransition(async () => {
-      const result = await removeCoupon({ lang });
+      const result = await removeCoupon({ lang, buyNow });
 
       if (result.ok) done();
       else setError(labels.failed);

@@ -34,6 +34,7 @@ export default function CheckoutForm({
   initial,
   coupon,
   couponLabels,
+  buyNow = false,
 }) {
   const router = useRouter();
   // A signed-in customer comes with name, mobile number and (if there is a past order) district and address.
@@ -105,7 +106,7 @@ export default function CheckoutForm({
   async function quote(district) {
     latest.current = district;
     setDelivery({ status: "loading", price: 0 });
-    const result = await quoteDelivery({ lang, district });
+    const result = await quoteDelivery({ lang, district, buyNow });
     if (latest.current !== district) return; // the visitor already picked another district
     setDelivery(
       result.ok
@@ -163,10 +164,16 @@ export default function CheckoutForm({
     ordering.current = true;
 
     start(async () => {
-      const result = await placeOrder({ lang, ...values, email: emailToSend });
+      const result = await placeOrder({
+        lang,
+        ...values,
+        email: emailToSend,
+        buyNow,
+      });
       if (!result.ok) ordering.current = false;
       if (result.ok) {
-        announceCart(0);
+        // A "buy now" order does not touch the normal cart, so its badge stays as it is.
+        if (!buyNow) announceCart(0);
         const query = result.orderNo
           ? `?o=${encodeURIComponent(result.orderNo)}`
           : "";
@@ -356,6 +363,7 @@ export default function CheckoutForm({
             lang={lang}
             applied={coupon.applied}
             labels={couponLabels}
+            buyNow={buyNow}
             className="mt-3 border-t border-subtle pt-3"
           />
         )}
