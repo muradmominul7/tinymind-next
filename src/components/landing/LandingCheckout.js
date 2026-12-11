@@ -447,8 +447,8 @@ export default function LandingCheckout({ page }) {
             )}
           </div>
 
-          {/* ===== Customer details ===== (phone: under the order summary, md and up: left column) */}
-          <div className="lp-card order-2 flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm transition-shadow duration-300 hover:shadow-md md:gap-4 md:rounded-xl md:p-6">
+          {/* ===== Customer details ===== */}
+          <div className="lp-card flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm transition-shadow duration-300 hover:shadow-md md:gap-4 md:rounded-xl md:p-6">
             <div>
               <label htmlFor="customer-name" className="mb-1 block text-sm font-semibold md:text-base" style={heading}>
                 {t.name} <span className="text-red-600">*</span>
@@ -572,11 +572,8 @@ export default function LandingCheckout({ page }) {
             </div>
           </div>
 
-          {/* ===== Order summary + confirm block =====
-              Phone: the summary comes above the fields, the confirm block (payment, terms, button) under them.
-              md and up: one card in the right column. */}
-          <div className="lp-card contents md:block md:rounded-xl md:border md:bg-white md:p-6 md:shadow-sm md:transition-shadow md:duration-300 md:hover:shadow-md">
-          <div className="lp-card order-1 rounded-lg border bg-white p-4 shadow-sm md:order-none md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+          {/* ===== Order summary ===== */}
+          <div className="lp-card rounded-lg border bg-white p-4 shadow-sm transition-shadow duration-300 hover:shadow-md md:rounded-xl md:p-6">
             <h3 className="mb-3 font-semibold" style={brand}>
               {t["your-order"]}
             </h3>
@@ -638,10 +635,7 @@ export default function LandingCheckout({ page }) {
               <span id="grand-total-display">{formatTaka(subtotal + shipping)}</span>
             </div>
 
-          </div>
-
-          <div className="order-3 md:order-none">
-            <div className="lp-cod mb-4 rounded p-3 text-sm md:mt-4">
+            <div className="lp-cod mb-4 mt-4 rounded p-3 text-sm">
               <strong>{t["cod-title"]}</strong>
               <br />
               {t["cod-text"]}
@@ -676,7 +670,6 @@ export default function LandingCheckout({ page }) {
             >
               {t.submit}
             </button>
-          </div>
           </div>
         </form>
       </div>
