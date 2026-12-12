@@ -88,12 +88,13 @@ async function openAccount({ lang, name, phone, email, password, orderId }) {
 }
 
 // The district is optional. Without one the state is something the delivery rules do not know,
-// so the API gives its default delivery charge (the highest one).
+// so the API gives its default delivery charge (the highest one). The district goes into the state only;
+// the city stays a placeholder so the admin never shows the district twice.
 function placeFields(district) {
   const place = districtByCode(district);
   return {
     billingState: place?.code ?? NO_DISTRICT_STATE,
-    billingCity: place?.en ?? CITY_FALLBACK,
+    billingCity: CITY_FALLBACK, // the district is only in the state; a second copy in the city made couriers read it as the thana
     billingCountry: "BD",
   };
 }

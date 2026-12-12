@@ -182,7 +182,7 @@ export async function changePasswordAction(_previous, formData) {
 }
 
 // Adds a new address, or changes one when "id" is sent. Same place fields as the checkout:
-// state = district code (BD10), city = English name of the district, country BD.
+// state = district code (BD10), city = placeholder (the district is kept only in the state), country BD.
 export async function saveAddressAction(_previous, formData) {
   const lang = await readLang(formData);
   const t = await getAuthTexts(lang ?? "en");
@@ -226,7 +226,7 @@ export async function saveAddressAction(_previous, formData) {
     firstName: first,
     lastName: last,
     address1: address.slice(0, 250),
-    city: place.en || CITY_FALLBACK,
+    city: CITY_FALLBACK,
     state: place.code,
     country: "BD",
     phone,
