@@ -3,13 +3,13 @@
 import { removeCartItem, updateCartItem } from "@/actions/cart";
 import { getCartSnapshot } from "@/actions/cart-drawer";
 import CouponBox from "@/components/CouponBox";
+import Photo from "@/components/Photo";
 import { CART_DRAWER_OPEN } from "@/lib/cart-drawer-events";
 import { announceCart, CART_EVENT } from "@/lib/cart-events";
 import { formatPrice } from "@/lib/product";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import Photo from "@/components/Photo";
 
 const EMPTY = { items: [], total: 0 };
 const HIDE_ON = /^\/[^/]+\/(cart|checkout)(\/|$)/;
@@ -132,13 +132,13 @@ export default function CartWidget({ lang, labels }) {
             refresh();
           }}
           aria-label={`${labels.cart}: ${shownCount}`}
-          className={`fixed right-0 top-1/2 z-20 -translate-y-1/2 overflow-hidden rounded-l-lg border border-r-0 border-subtle bg-white text-center shadow-lg transition-[width] duration-200 motion-reduce:transition-none ${
-            isEmpty ? "w-9" : "w-14"
+          className={`fixed right-0 top-1/2 z-20 -translate-y-1/2 overflow-hidden rounded-l-lg bg-white text-center shadow-lg transition-[width] duration-200 motion-reduce:transition-none ${
+            isEmpty ? "w-9 md:w-14" : "w-14"
           }`}
         >
           <span
             className={`flex flex-col items-center bg-accent text-heading ${
-              isEmpty ? "py-2.5" : "px-.5 pb-.5 pt-2"
+              isEmpty ? "py-2.5 md:px-0.5 md:pb-1 md:pt-2" : "px-0.5 pb-1 pt-2"
             }`}
           >
             <svg
@@ -154,17 +154,21 @@ export default function CartWidget({ lang, labels }) {
               <circle cx="20" cy="21" r="1"></circle>
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
             </svg>
-            {!isEmpty && (
-              <span className="text-[11px] font-semibold leading-normal text-black">
-                {shownCount} {labels.items}
-              </span>
-            )}
-          </span>
-          {!isEmpty && (
-            <span className="block px-.5 py-.5 text-[11px] font-semibold leading-normal text-black">
-              {formatPrice(total, lang)}
+            <span
+              className={`text-[11px] font-semibold leading-tight text-black ${
+                isEmpty ? "hidden md:block" : ""
+              }`}
+            >
+              {shownCount} {labels.items}
             </span>
-          )}
+          </span>
+          <span
+            className={`px-0.5 py-1 text-[11px] font-semibold leading-tight text-black ${
+              isEmpty ? "hidden md:block" : "block"
+            }`}
+          >
+            {formatPrice(total, lang)}
+          </span>
         </button>
       )}
 
