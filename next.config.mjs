@@ -22,6 +22,12 @@ const nextConfig = {
   // "/" is handled by src/app/page.js, which sends the visitor to the default language
   // of the Bagisto channel. (It used to be a fixed redirect to /en here.)
 
+  // Browsers and search engines ask for /favicon.ico on their own. The icon is the one uploaded in the Bagisto admin,
+  // served by src/app/site-icon/route.js, so that address is handed over to it.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/site-icon" }];
+  },
+
   // Read by components/Photo.js to know which pictures it may optimize.
   env: {
     NEXT_PUBLIC_IMAGE_HOST: bagisto ? bagisto.hostname : "",

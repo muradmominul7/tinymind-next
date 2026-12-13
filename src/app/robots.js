@@ -49,7 +49,7 @@ export default async function robots() {
     rules: [
       {
         userAgent: "*",
-        allow: ["/$", "/_next/", "/sitemap.xml", ...open, ...publicEntries()],
+        allow: ["/$", "/_next/", "/sitemap.xml", "/favicon.ico", "/site-icon", ...open, ...publicEntries()],
         disallow: ["/", ...closed],
       },
       // Meta's crawlers check landing pages of ads and build link previews: keep them open on purpose.

@@ -17,6 +17,7 @@ import {
 import { fontVariables } from "@/lib/fonts";
 import { getLandingPage } from "@/lib/landing";
 import { getSiteUrl } from "@/lib/seo";
+import { getSiteIcons } from "@/lib/site-content";
 import { getSocialProofTexts } from "@/lib/social-proof";
 import "../globals.css";
 
@@ -31,11 +32,14 @@ export async function generateMetadata({ params }) {
   const { lang } = await params;
   // Relative addresses in the metadata (canonical, hreflang, images) are resolved against the public site address.
   const metadataBase = new URL(getSiteUrl());
-  if (!(await isLocale(lang))) return { metadataBase };
+  // The tab icon is the favicon uploaded in the Bagisto admin; it is the same for every page and language.
+  const icons = await getSiteIcons();
+  if (!(await isLocale(lang))) return { metadataBase, icons };
   const t = await getDictionary(lang);
 
   return {
     metadataBase,
+    icons,
     title: t.site.title,
     description: t.site.description,
   };

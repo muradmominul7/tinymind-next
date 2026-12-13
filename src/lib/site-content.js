@@ -6,7 +6,7 @@
 const BASE_URL = process.env.BAGISTO_URL;
 const REVALIDATE_SECONDS = 60;
 
-// Returns { offer: { title, link_title, link }, copyright } or null when the backend cannot be reached.
+// Returns { offer: { title, link_title, link }, copyright, favicon } or null when the backend cannot be reached.
 // Callers must cope with null (the storefront then simply leaves that line out).
 export async function getSiteContent(lang) {
   if (!BASE_URL) return null;
@@ -49,4 +49,32 @@ export function localizeLink(link, lang, codes = [lang]) {
   const first = path.split(/[/?#]/)[1];
   if (codes.includes(first)) return path; // already has a language
   return `/${lang}${path}`;
+}
+
+// The favicon the shop owner uploads in the Bagisto admin (Settings > Channels > Design).
+// Returns its path on the backend (for example "/storage/channel/1/abc.svg") or null when there is none.
+// Only the path is kept: the file is always fetched from BAGISTO_URL, whatever address the backend wrote.
+export async function getFaviconPath() {
+  const content = await getSiteContent("en");
+  const raw = String(content?.favicon ?? "").trim();
+  if (!raw || !BASE_URL) return null;
+
+  try {
+    const url = new URL(raw, BASE_URL);
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+// The "icons" part of the page metadata: always the storefront's own /site-icon address.
+// "?v=<file name>" changes when the owner uploads a new file, so browsers do not keep showing the old icon.
+export async function getSiteIcons() {
+  const path = await getFaviconPath();
+  const file = path ? decodeURIComponent(path.split("?")[0].split("/").pop() || "") : "";
+  const type = /\.svg$/i.test(file) ? "image/svg+xml" : /\.png$/i.test(file) ? "image/png" : /\.ico$/i.test(file) ? "image/x-icon" : null;
+
+  return {
+    icon: [{ url: `/site-icon${file ? `?v=${encodeURIComponent(file)}` : ""}`, ...(type ? { type } : {}) }],
+  };
 }
