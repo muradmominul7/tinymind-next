@@ -72,7 +72,13 @@ export default function ProductActions({
 
   function buyNow() {
     start(async () => {
-      const result = await addBuyNowItem({ productId, quantity: qty, lang });
+      // If the call to the server itself fails, show the small error text instead of breaking the page.
+      let result;
+      try {
+        result = await addBuyNowItem({ productId, quantity: qty, lang });
+      } catch {
+        result = { ok: false };
+      }
       if (result.ok) {
         if (track) trackAddToCart([{ ...track, quantity: qty }]);
         router.push(`/${lang}/checkout?mode=buy-now`);

@@ -20,6 +20,10 @@ export function tokenCookieName(buyNow) {
 }
 
 // POST to a cart endpoint. revalidate: 0 means the answer is never cached (a cart is per person).
+// Only these two calls may be repeated after a short backend problem: reading the cart and making an empty
+// cart change nothing that matters. Adding, updating and removing are never repeated, so nothing is done twice.
+const SAFE_TO_REPEAT = new Set(["/cart", "/cart-tokens"]);
+
 export function cartApi(path, body, { token, locale } = {}) {
   return bagistoFetch(path, {
     method: "POST",
@@ -30,6 +34,7 @@ export function cartApi(path, body, { token, locale } = {}) {
     },
     locale,
     revalidate: 0,
+    retries: SAFE_TO_REPEAT.has(path) ? 2 : 0,
   });
 }
 

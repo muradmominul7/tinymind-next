@@ -21,7 +21,14 @@ export default function AddToCartButton({
 
   function onClick() {
     start(async () => {
-      const result = await addToCart({ productId, quantity, lang });
+      // If the call to the server itself fails (connection lost, server restarting), show the small error
+      // text on the button instead of letting the whole page break.
+      let result;
+      try {
+        result = await addToCart({ productId, quantity, lang });
+      } catch {
+        result = { ok: false };
+      }
       if (result.ok) {
         announceCart(result.count);
         if (track) trackAddToCart([{ ...track, quantity }]);
