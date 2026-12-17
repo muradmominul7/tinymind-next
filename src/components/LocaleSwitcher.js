@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 function GlobeIcon() {
   return (
@@ -24,10 +25,11 @@ function GlobeIcon() {
 }
 
 // Keeps the current page and swaps only the language part (the first segment) of the address.
-function hrefFor(pathname, lang, code) {
+// `search` = the part after "?" (order=..&token=.., q=.., ...), kept so that the page shows the same thing in the other language.
+function hrefFor(pathname, lang, code, search = "") {
   const parts = (pathname || `/${lang}`).split("/");
   parts[1] = code;
-  return parts.join("/");
+  return parts.join("/") + (search ? `?${search}` : "");
 }
 
 // variant "bar" (top bar, wide screens): both languages are shown. The current one is a white pill
@@ -35,12 +37,21 @@ function hrefFor(pathname, lang, code) {
 // variant "compact" (phones): only the OTHER language is shown, next to a globe icon
 // (with more than two languages, the next one in the list).
 // `codes` = the languages of the Bagisto channel, `labels` = text to show for each code.
-export default function LocaleSwitcher({
-  lang,
-  codes,
-  labels,
-  variant = "bar",
-}) {
+export default function LocaleSwitcher(props) {
+  // useSearchParams needs a Suspense boundary on pages that are built in advance. Until it is ready
+  // (and on the server) the links are the same without the "?..." part.
+  return (
+    <Suspense fallback={<Switcher {...props} search="" />}>
+      <SwitcherWithQuery {...props} />
+    </Suspense>
+  );
+}
+
+function SwitcherWithQuery(props) {
+  return <Switcher {...props} search={useSearchParams().toString()} />;
+}
+
+function Switcher({ lang, codes, labels, variant = "bar", search }) {
   const pathname = usePathname();
 
   if (variant === "compact") {
@@ -48,7 +59,7 @@ export default function LocaleSwitcher({
 
     return (
       <Link
-        href={hrefFor(pathname, lang, other)}
+        href={hrefFor(pathname, lang, other, search)}
         hrefLang={other}
         className="flex items-center gap-1.5 rounded-full px-2 py-2 text-sm font-semibold text-heading hover:bg-secondary"
       >
@@ -77,7 +88,7 @@ export default function LocaleSwitcher({
         ) : (
           <Link
             key={code}
-            href={hrefFor(pathname, lang, code)}
+            href={hrefFor(pathname, lang, code, search)}
             hrefLang={code}
             className="rounded-full px-3 py-0.5 text-white transition-colors hover:bg-white/15"
           >

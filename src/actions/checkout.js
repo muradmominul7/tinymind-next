@@ -29,7 +29,9 @@ import {
 import { districtByCode } from "@/lib/districts";
 import { isLocale } from "@/lib/i18n";
 import { postLead } from "@/lib/lead-server";
+import { attachOrderGuard, checkOrderGuard } from "@/lib/order-guard";
 import { saveOrderTracking } from "@/lib/order-tracking";
+import { createThankYouToken } from "@/lib/order-thank-you";
 import { cookies } from "next/headers";
 
 const PAYMENT_METHOD = "cashondelivery"; // the only payment method for now
@@ -138,6 +140,7 @@ export async function placeOrder({
   buyNow = false,
   createAccount = false,
   password = "",
+  deviceHash = "",
 }) {
   if (!(await isLocale(lang))) return { ok: false, reason: "failed" };
   if (district && !districtByCode(district))
@@ -153,6 +156,19 @@ export async function placeOrder({
 
   const { first, last } = splitName(name);
   const auth = { token, locale: lang };
+
+  // The order guard (blocked phone / address / device, an active order of the same product, too many tries)
+  // answers before anything is placed. If it cannot be reached the order goes on (see lib/order-guard.js).
+  const guardCart = await cartApi("/cart", {}, auth).catch(() => null);
+  const guard = await checkOrderGuard({
+    lang,
+    phone,
+    deviceHash,
+    productIds: (guardCart?.items ?? [])
+      .map((line) => Number(line.productId))
+      .filter((id) => Number.isInteger(id) && id > 0),
+  });
+  if (!guard.ok) return { ok: false, reason: "guard", message: guard.message };
 
   try {
     await cartApi(
@@ -242,7 +258,21 @@ export async function placeOrder({
 
     const orderNo = order?.incrementId ?? null;
 
-    return { ok: true, orderNo: orderNo === null ? null : String(orderNo), account };
+    // The signed token that lets the thank-you page show this order's details. Never throws: without it
+    // the thank-you page is the short one.
+    const orderId = Number(order?.orderId ?? order?.id) || null;
+    // The device hash is saved on the order too, so that the guard can find this order later. Neither call throws.
+    const [thankYouToken] = orderId
+      ? await Promise.all([createThankYouToken(orderId), attachOrderGuard({ orderId, deviceHash })])
+      : [null];
+
+    return {
+      ok: true,
+      orderNo: orderNo === null ? null : String(orderNo),
+      account,
+      orderId: thankYouToken ? orderId : null,
+      thankYouToken,
+    };
   } catch (error) {
     log("placeOrder failed", error);
     return { ok: false, reason: "failed" };

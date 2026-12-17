@@ -12,9 +12,13 @@ const BASE_URL = process.env.BAGISTO_URL;
 const TOKEN = process.env.ORDER_GUARD_TOKEN;
 const REFUSALS = ["blocked", "duplicate", "rate_limited"];
 
-// The last entry is the one added by the server in front of the app (same rule as the landing pages).
+// Behind Cloudflare the real visitor address is in "cf-connecting-ip" (the last "x-forwarded-for" entry would be
+// Cloudflare's own server). Without it (local test) the last entry added by the server in front of the app is used.
 async function clientIp() {
   const h = await headers();
+  const cloudflare = (h.get("cf-connecting-ip") ?? "").trim();
+  if (cloudflare) return cloudflare.slice(0, 64);
+
   return (h.get("x-forwarded-for") ?? "").split(",").pop().trim().slice(0, 64);
 }
 

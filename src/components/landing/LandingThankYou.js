@@ -3,10 +3,17 @@
 // WhatsApp number and support e-mail come from .env.local (CONTACT_WHATSAPP_NUMBER, CONTACT_EMAIL).
 // No purchase event is sent from here: it is sent by the server after the order is confirmed.
 
+import { districtByCode } from "@/lib/districts";
+
 const taka = (n) =>
   "৳" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const digits = (value) => String(value || "").replace(/[^\d]/g, "");
+
+// The order stores the district as a code (BD12) and "-" / "N/A" when the customer left a field empty.
+const EMPTY = new Set(["", "-", "N/A"]);
+const clean = (value) => (EMPTY.has(String(value ?? "").trim()) ? "" : String(value).trim());
+const districtName = (state) => districtByCode(String(state ?? "").trim())?.en ?? clean(state);
 
 function formatDate(iso, locale) {
   if (!iso) return "";
@@ -18,8 +25,11 @@ function formatDate(iso, locale) {
   }
 }
 
+// Alone on its page (landing page) the thank-you page sets the page background; inside the site layout it must not.
+const pageCss = `body{font-family:var(--font-sans,'Inter',sans-serif);background:var(--color-bg-secondary,#F5F7F8);color:var(--color-text,#5B6B7D);}
+`;
+
 const css = `
-body{font-family:var(--font-sans,'Inter',sans-serif);background:var(--color-bg-secondary,#F5F7F8);color:var(--color-text,#5B6B7D);}
 .ty-card{background:var(--color-bg,#FFFFFF);border:1px solid var(--color-border,#E5E9EC);}
 .ty-thead{background:var(--color-bg-secondary,#F5F7F8);border-bottom:1px solid var(--color-border,#E5E9EC);}
 .ty-row{border-bottom:1px solid var(--color-border,#E5E9EC);}
@@ -29,7 +39,8 @@ body{font-family:var(--font-sans,'Inter',sans-serif);background:var(--color-bg-s
 @media print{.no-print{display:none !important;}}
 `;
 
-export default function LandingThankYou({ data }) {
+// embedded = shown inside the normal site layout (header and footer around it): no logo, no page background.
+export default function LandingThankYou({ data, embedded = false }) {
   const t = data.texts;
   const lang = data.locale;
   const whatsapp = digits(process.env.CONTACT_WHATSAPP_NUMBER);
@@ -38,18 +49,22 @@ export default function LandingThankYou({ data }) {
   const onBrand = { background: "var(--color-brand, #07335A)", color: "var(--color-on-brand, #FFFFFF)" };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <style dangerouslySetInnerHTML={{ __html: css }} />
+    <div className={`mx-auto max-w-2xl px-4 ${embedded ? "py-6" : "py-10"}`}>
+      <style dangerouslySetInnerHTML={{ __html: embedded ? css : pageCss + css }} />
 
       <div className="mb-8 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="TinyMind" className="mx-auto mb-6 h-10" />
+        {!embedded && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/logo.svg" alt="TinyMind" className="mx-auto mb-6 h-10" />
+        )}
 
         <div className="ty-check mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full">
           <span className="text-2xl">✓</span>
         </div>
         <h1 className="mb-1 text-2xl font-bold" style={brand}>
-          {t.heading.replace(":name", data.customer_name ?? "")}
+          {String(data.customer_name ?? "").trim()
+            ? t.heading.replace(":name", String(data.customer_name).trim())
+            : t.heading.replace(/,?\s*:name/, "")}
         </h1>
         <p className="text-sm">{t.received}</p>
       </div>
@@ -116,13 +131,12 @@ export default function LandingThankYou({ data }) {
             {t.address}
           </h2>
           <div className="ty-card mb-6 rounded-lg p-4 text-sm leading-relaxed">
-            {data.address.name}
-            <br />
-            {data.address.address}
-            <br />
-            {data.address.state}
-            <br />
-            📞 {data.address.phone}
+            {[data.address.name, clean(data.address.address), districtName(data.address.state)]
+              .filter(Boolean)
+              .map((line, index) => (
+                <div key={index}>{line}</div>
+              ))}
+            {data.address.phone && <div>📞 {data.address.phone}</div>}
           </div>
         </>
       )}

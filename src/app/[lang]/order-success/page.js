@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LandingThankYou from "@/components/landing/LandingThankYou";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { getOrderThankYou } from "@/lib/order-thank-you";
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
@@ -21,6 +23,32 @@ export default async function OrderSuccessPage({ params, searchParams }) {
   // Set by the checkout when the customer asked for an account: "created" or "failed".
   const account = ["created", "failed"].includes(query?.acc) ? query.acc : null;
 
+  // The full thank-you page: needs the order id and its signed token from the checkout.
+  // Without them (or if the backend does not answer) the short page below is shown.
+  const order = typeof query?.order === "string" ? query.order : "";
+  const token = typeof query?.token === "string" ? query.token : "";
+  const details = order && token ? await getOrderThankYou(lang, order, token) : null;
+
+  const accountNotice = account && (
+    <p
+      role="status"
+      className={`mx-auto mb-6 max-w-md rounded-lg px-4 py-3 text-center text-sm ${
+        account === "created" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
+      }`}
+    >
+      {account === "created" ? t.checkout.accountCreated : t.checkout.accountFailed}
+    </p>
+  );
+
+  if (details) {
+    return (
+      <>
+        {accountNotice && <div className="mx-auto max-w-2xl px-4 pt-6">{accountNotice}</div>}
+        <LandingThankYou data={details} embedded />
+      </>
+    );
+  }
+
   return (
     <section className="py-10 text-center">
       <h1 className="mb-4 text-2xl font-bold text-heading md:text-3xl">{t.checkout.successTitle}</h1>
@@ -29,16 +57,7 @@ export default async function OrderSuccessPage({ params, searchParams }) {
           {t.checkout.orderNumber}: <span className="font-bold text-brand">{orderNo}</span>
         </p>
       )}
-      {account && (
-        <p
-          role="status"
-          className={`mx-auto mb-6 max-w-md rounded-lg px-4 py-3 text-sm ${
-            account === "created" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"
-          }`}
-        >
-          {account === "created" ? t.checkout.accountCreated : t.checkout.accountFailed}
-        </p>
-      )}
+      {accountNotice}
       <Link
         href={`/${lang}`}
         className="inline-block rounded-lg bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-alt"

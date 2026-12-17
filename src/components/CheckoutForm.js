@@ -11,6 +11,7 @@ import {
   phoneProblem,
   validateCheckout,
 } from "@/lib/checkout";
+import { ensureDeviceHash } from "@/lib/device-hash";
 import { leadBrowserData, leadSessionKey } from "@/lib/lead-client";
 import { formatPrice } from "@/lib/product";
 import { trackInitiateCheckout } from "@/lib/tracking-client";
@@ -64,6 +65,9 @@ export default function CheckoutForm({
   const [agree, setAgree] = useState(true);
   const [consentError, setConsentError] = useState(false);
   const [failed, setFailed] = useState(null);
+  // The order guard's own message (blocked, or an order of this product is still open).
+  const [guardMessage, setGuardMessage] = useState("");
+  const guardBox = useRef(null);
   const [delivery, setDelivery] = useState({ status: "loading", price: 0 });
   const [pending, start] = useTransition();
   const [qtyBusy, startQty] = useTransition();
@@ -218,6 +222,7 @@ export default function CheckoutForm({
         buyNow,
         createAccount: wantsAccount,
         password: wantsAccount ? password : "",
+        deviceHash: ensureDeviceHash(),
       });
       if (!result.ok) ordering.current = false;
       if (result.ok) {
@@ -225,15 +230,33 @@ export default function CheckoutForm({
         if (!buyNow) announceCart(0);
         const query = new URLSearchParams();
         if (result.orderNo) query.set("o", result.orderNo);
+        if (result.orderId && result.thankYouToken) {
+          query.set("order", String(result.orderId));
+          query.set("token", result.thankYouToken);
+        }
         if (result.account && result.account !== "none")
           query.set("acc", result.account);
         const text = query.toString();
         router.push(`/${lang}/order-success${text ? `?${text}` : ""}`);
       } else {
-        setFailed(result.reason === "empty" ? "emptyCart" : "failed");
+        setGuardMessage(result.reason === "guard" ? String(result.message ?? "") : "");
+        setFailed(
+          result.reason === "empty"
+            ? "emptyCart"
+            : result.reason === "guard"
+              ? "guard"
+              : "failed",
+        );
       }
     });
   }
+
+  // The guard's message sits at the top of the form: bring it into view.
+  useEffect(() => {
+    if (failed === "guard") {
+      guardBox.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [failed]);
 
   const total = summary.subtotal - summary.discount + delivery.price;
   const row = "flex items-center justify-between";
@@ -263,7 +286,9 @@ export default function CheckoutForm({
       ? labels.emptyCart
       : failed === "qty"
         ? labels.qtyFailed
-        : labels.failed;
+        : failed === "guard"
+          ? guardMessage || labels.failed
+          : labels.failed;
 
   return (
     <form
@@ -271,6 +296,15 @@ export default function CheckoutForm({
       noValidate
       className="grid gap-8 pb-20 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10 lg:pb-0"
     >
+      {failed === "guard" && (
+        <div
+          ref={guardBox}
+          role="alert"
+          className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 lg:col-span-2"
+        >
+          {failedText}
+        </div>
+      )}
       <div className="space-y-5">
         <div>
           <h2 className="text-xl font-bold text-heading">{labels.details}</h2>
