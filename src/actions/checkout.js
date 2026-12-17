@@ -263,7 +263,7 @@ export async function placeOrder({
     const orderId = Number(order?.orderId ?? order?.id) || null;
     // The device hash is saved on the order too, so that the guard can find this order later. Neither call throws.
     const [thankYouToken] = orderId
-      ? await Promise.all([createThankYouToken(orderId), attachOrderGuard({ orderId, deviceHash })])
+      ? await Promise.all([createThankYouToken(orderId), attachOrderGuard({ orderId, deviceHash, phone })])
       : [null];
 
     return {

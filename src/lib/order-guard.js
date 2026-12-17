@@ -22,7 +22,8 @@ async function clientIp() {
   return (h.get("x-forwarded-for") ?? "").split(",").pop().trim().slice(0, 64);
 }
 
-async function guardPost(path, body) {
+// The guard must never keep a customer waiting: after 3 seconds (4 for the save after the order) the order goes on.
+async function guardPost(path, body, timeout = 3000) {
   const res = await fetch(`${BASE_URL}/api/tinymind${path}`, {
     method: "POST",
     headers: {
@@ -32,7 +33,7 @@ async function guardPost(path, body) {
     },
     body: JSON.stringify(body),
     cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(timeout),
   });
 
   return { status: res.status, body: await res.json().catch(() => null) };
@@ -71,15 +72,24 @@ export async function checkOrderGuard({ lang, phone, deviceHash, productIds }) {
   }
 }
 
-// Saves the device hash on the new order. Never throws and never delays the order for long.
-export async function attachOrderGuard({ orderId, deviceHash }) {
+// Called after the order was placed: counts it for the rate limit (only placed orders count) and saves the
+// device hash on it. Never throws and never delays the order for long.
+export async function attachOrderGuard({ orderId, deviceHash, phone }) {
   const id = Number(orderId);
-  const hash = String(deviceHash ?? "").slice(0, 100);
-  if (!Number.isInteger(id) || id < 1 || !hash) return false;
+  if (!Number.isInteger(id) || id < 1) return false;
   if (!configured()) return false;
 
   try {
-    const { status } = await guardPost("/order-guard/attach", { order_id: id, device_hash: hash });
+    const { status } = await guardPost(
+      "/order-guard/attach",
+      {
+        order_id: id,
+        device_hash: String(deviceHash ?? "").slice(0, 100) || undefined,
+        phone: String(phone ?? "").slice(0, 30) || undefined,
+        client_ip: (await clientIp()) || undefined,
+      },
+      4000
+    );
     if (status !== 200) console.error("order guard attach refused", status);
     return status === 200;
   } catch (error) {
