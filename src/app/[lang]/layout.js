@@ -79,6 +79,17 @@ export default async function RootLayout({ children, params }) {
               is loaded here (render-blocking on purpose: the page must not flash unstyled). Same as the old page. */}
           {/* eslint-disable-next-line @next/next/no-sync-scripts */}
           <script src="https://cdn.tailwindcss.com" />
+          {/* The CDN has its own default fonts (system fonts) and its base styles beat the site's. Giving it the site's
+              font stacks (the same as --font-sans and --font-display in globals.css) makes the landing page
+              use the same fonts as the rest of the site, also for the font-sans and font-display classes in the content. */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "tailwind.config={theme:{extend:{fontFamily:{" +
+                "sans:['var(--font-inter)','var(--font-hind)','ui-sans-serif','system-ui','sans-serif']," +
+                "display:['var(--font-baloo)','var(--font-hind)','ui-sans-serif','system-ui','sans-serif']}}}};",
+            }}
+          />
         </head>
         <body className="min-h-screen antialiased">{children}</body>
       </html>

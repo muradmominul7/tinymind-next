@@ -26,7 +26,7 @@ function formatDate(iso, locale) {
 }
 
 // Alone on its page (landing page) the thank-you page sets the page background; inside the site layout it must not.
-const pageCss = `body{font-family:var(--font-sans,'Inter',sans-serif);background:var(--color-bg-secondary,#F5F7F8);color:var(--color-text,#5B6B7D);}
+const pageCss = `body{font-family:var(--font-inter),var(--font-hind),ui-sans-serif,system-ui,sans-serif;}h1,h2,h3,h4{font-family:var(--font-baloo),var(--font-hind),ui-sans-serif,system-ui,sans-serif;}body{background:var(--color-bg-secondary,#F5F7F8);color:var(--color-text,#5B6B7D);}
 `;
 
 const css = `
