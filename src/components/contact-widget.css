@@ -25,8 +25,11 @@
   --tmc-side: 18px;
   --tmc-button-size-desktop: 48px;
   --tmc-button-size-mobile: 46px;
-  --tmc-icon-size-desktop: 24px;
-  --tmc-icon-size-mobile: 22px;
+  --tmc-icon-size-desktop: 22px;
+  --tmc-icon-size-mobile: 20px;
+  --tmc-close-icon-size-desktop: 18px;
+  --tmc-close-icon-size-mobile: 16px;
+  /* ক্লোজ বাটনের ভিতরের ক্রস (X) আইকনের সাইজ। অন্য আইকন এতে বদলায় না */
   --tmc-gap: 10px;
   --tmc-z: 40;
 
@@ -45,16 +48,20 @@
   --tmc-animation-interval: 7s;
 
   /* --- Open/Close অ্যানিমেশন টাইমিং (Chaty প্লাগইনের লজিক অনুসরণ করে) --- */
-  --tmc-spin-duration: 1.15s;
+  --tmc-spin-duration: .5s;
   /* আইকন spin+crossfade হতে যত সময় লাগবে */
-  --tmc-icon-out-rotate: -720deg;
+  --tmc-icon-out-rotate: -180deg;
   /* ডিফল্ট আইকন বের হয়ে যাওয়ার সময় যত ঘুরবে (Chaty-এর আসল ভ্যালু) */
-  --tmc-icon-in-rotate: 720deg;
+  --tmc-icon-in-rotate: 180deg;
   /* Close(X) আইকন ভেসে ওঠার সময় যত ঘুরবে (Chaty-এর আসল ভ্যালু) */
   --tmc-item-duration: .7s;
-  /* প্রতিটা Contact বাটন এক্সপান্ড/ক্লোজ হতে যত সময় লাগবে (ধীরে) */
-  --tmc-item-stagger: .18s;
-  /* একটার পর একটা বাটন কতটা দেরিতে শুরু হবে */
+  /* খোলার সময় প্রতিটা Contact বাটন ওঠতে যত সময় লাগবে */
+  --tmc-item-stagger: 0s;
+  /* খোলার সময় একটার পর একটা বাটন কতটা দেরিতে শুরু হবে */
+  --tmc-close-duration: .5s;
+  /* বন্ধ হওয়ার সময় (খোলার চেয়ে দ্রুত, সবগুলো একসাথে) */
+  --tmc-ease: cubic-bezier(.2, .8, .2, 1);
+  /* খোলার গতির ধরন: শুরুতে দ্রুত, শেষে ধীরে থামে (নরম ভাব)। বদলানোর দরকার নেই */
 }
 
 .tmc-launcher {
@@ -233,7 +240,7 @@
   align-items: flex-end;
   visibility: hidden;
   pointer-events: none;
-  transition: visibility 0s linear calc(var(--tmc-item-duration) + 3 * var(--tmc-item-stagger));
+  transition: visibility 0s linear var(--tmc-close-duration);
 }
 
 .tmc-pos-left .tmc-items {
@@ -259,33 +266,34 @@
   box-sizing: border-box !important;
   opacity: 0;
   transform: translateY(calc(var(--tmc-item-index) * (var(--tmc-button-size-desktop) + var(--tmc-gap))));
-  transition: opacity var(--tmc-item-duration) ease,
-    transform var(--tmc-item-duration) ease;
+  /* বন্ধ হওয়ার সময়: দ্রুত, সবগুলো একসাথে */
+  transition: opacity var(--tmc-close-duration) ease,
+    transform var(--tmc-close-duration) ease;
 }
 
+/* খোলার সময়: Main-এর সবচেয়ে কাছেরটা আগে, তারপর একটার পর একটা */
 .tmc-launcher.tmc-open .tmc-items .tmc-item {
   opacity: 1;
   transform: translateY(0);
+  transition: opacity var(--tmc-item-duration) var(--tmc-ease),
+    transform var(--tmc-item-duration) var(--tmc-ease);
 }
 
-/* Main বাটনের সবচেয়ে কাছেরটা (প্রথম DOM child) সবার আগে খুলবে, দূরেরটা সবার পরে — একটার পর একটা ধীরে ধীরে */
+/* প্রতিটা বাটনের ধাপ (Main থেকে কততম দূরে) আর খোলার দেরি */
 .tmc-items .tmc-item:nth-child(1) {
   --tmc-item-index: 1;
-  transition-delay: var(--tmc-item-stagger)
 }
 
 .tmc-items .tmc-item:nth-child(2) {
   --tmc-item-index: 2;
-  transition-delay: var(--tmc-item-stagger)
 }
 
 .tmc-items .tmc-item:nth-child(3) {
   --tmc-item-index: 3;
-  transition-delay: var(--tmc-item-stagger)
 }
 
 .tmc-launcher.tmc-open .tmc-items .tmc-item:nth-child(1) {
-  transition-delay: var(--tmc-item-stagger)
+  transition-delay: 0s
 }
 
 .tmc-launcher.tmc-open .tmc-items .tmc-item:nth-child(2) {
@@ -293,7 +301,7 @@
 }
 
 .tmc-launcher.tmc-open .tmc-items .tmc-item:nth-child(3) {
-  transition-delay: var(--tmc-item-stagger)
+  transition-delay: calc(2 * var(--tmc-item-stagger))
 }
 
 @media(max-width:767px) {
@@ -442,6 +450,11 @@
 }
 
 @media(prefers-reduced-motion:reduce) {
+  .tmc-launcher {
+    --tmc-icon-out-rotate: 0deg;
+    --tmc-icon-in-rotate: 0deg;
+  }
+
   .tmc-launcher .tmc-main {
     animation: none !important
   }
@@ -556,4 +569,21 @@
 .tmc-toast-show {
   opacity: 1;
   transform: translate(-50%, 0)
+}
+
+/* ক্লোজ বাটনের ক্রস (X) আইকন ছোট — শুধু এই আইকনই বদলায় */
+.tmc-launcher .tmc-main-icon-close .tmc-icon-img {
+  width: var(--tmc-close-icon-size-desktop) !important;
+  height: var(--tmc-close-icon-size-desktop) !important;
+  min-width: var(--tmc-close-icon-size-desktop) !important;
+  min-height: var(--tmc-close-icon-size-desktop) !important;
+}
+
+@media(max-width:767px) {
+  .tmc-launcher .tmc-main-icon-close .tmc-icon-img {
+    width: var(--tmc-close-icon-size-mobile) !important;
+    height: var(--tmc-close-icon-size-mobile) !important;
+    min-width: var(--tmc-close-icon-size-mobile) !important;
+    min-height: var(--tmc-close-icon-size-mobile) !important;
+  }
 }
