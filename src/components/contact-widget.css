@@ -48,17 +48,17 @@
   --tmc-animation-interval: 7s;
 
   /* --- Open/Close অ্যানিমেশন টাইমিং (Chaty প্লাগইনের লজিক অনুসরণ করে) --- */
-  --tmc-spin-duration: .35s;
+  --tmc-spin-duration: .5s;
   /* আইকন spin+crossfade হতে যত সময় লাগবে */
   --tmc-icon-out-rotate: -180deg;
   /* ডিফল্ট আইকন বের হয়ে যাওয়ার সময় যত ঘুরবে (Chaty-এর আসল ভ্যালু) */
   --tmc-icon-in-rotate: 180deg;
   /* Close(X) আইকন ভেসে ওঠার সময় যত ঘুরবে (Chaty-এর আসল ভ্যালু) */
-  --tmc-item-duration: .28s;
+  --tmc-item-duration: .7s;
   /* খোলার সময় প্রতিটা Contact বাটন ওঠতে যত সময় লাগবে */
-  --tmc-item-stagger: .07s;
+  --tmc-item-stagger: 0s;
   /* খোলার সময় একটার পর একটা বাটন কতটা দেরিতে শুরু হবে */
-  --tmc-close-duration: .18s;
+  --tmc-close-duration: .5s;
   /* বন্ধ হওয়ার সময় (খোলার চেয়ে দ্রুত, সবগুলো একসাথে) */
   --tmc-ease: cubic-bezier(.2, .8, .2, 1);
   /* খোলার গতির ধরন: শুরুতে দ্রুত, শেষে ধীরে থামে (নরম ভাব)। বদলানোর দরকার নেই */
