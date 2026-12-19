@@ -7,6 +7,7 @@ import Photo from "@/components/Photo";
 import { announceCart } from "@/lib/cart-events";
 import {
   emailProblem,
+  isValidPhone,
   normalizePhone,
   phoneProblem,
   validateCheckout,
@@ -86,6 +87,8 @@ export default function CheckoutForm({
     captureTimer.current = setTimeout(() => {
       if (ordering.current) return;
       const { values: v, email: e, knownEmail: known } = newest.current;
+      // অসম্পূর্ণ মোবাইল নম্বর হলে লিড পাঠানো হবে না।
+      if (!isValidPhone(v.phone)) return;
       const place = districts.find((d) => d.code === v.district);
 
       captureCheckoutLead({

@@ -199,6 +199,8 @@ export default function LandingCheckout({ page }) {
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => {
       const { list: l, subtotal: s, form: f } = latest.current;
+      // অসম্পূর্ণ মোবাইল নম্বর হলে লিড পাঠানো হবে না।
+      if (!PHONE.test(f.phone.trim())) return;
       const districtName = page.districts.find((d) => d.code === f.district)?.name ?? "";
 
       captureLandingLead(page.slug, {
