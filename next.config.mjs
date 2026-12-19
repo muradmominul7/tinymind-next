@@ -17,6 +17,14 @@ const nextConfig = {
   // app/global-not-found.js gives the 404 page for addresses that match no route.
   experimental: {
     globalNotFound: true,
+
+    // Live hosting allows only 100 processes/threads and 1 GB of memory for the whole account. The build
+    // normally starts one worker per CPU core and hits those limits ("spawn EAGAIN", "Error creating thread").
+    // So `next build` (NODE_ENV=production) runs with one worker and one page at a time. Slower, but it fits.
+    // `next dev` on the local computer is not affected.
+    ...(process.env.NODE_ENV === "production"
+      ? { cpus: 1, staticGenerationMaxConcurrency: 1 }
+      : {}),
   },
 
   // "/" is handled by src/app/page.js, which sends the visitor to the default language
