@@ -11,12 +11,15 @@ import MenuButton from "./MenuButton";
 import MobileMenu from "./MobileMenu";
 import ScrollHeader from "./ScrollHeader";
 import SearchBox from "./SearchBox";
+import { TruckIcon } from "./icons";
 
 // Wide screens: top bar (promo + language), then logo / search / cart row, then the category row.
 // Scrolling down hides the top bar only; the rest stays sticky.
 // Phones: logo row (hamburger, logo, language, cart, account) and the search row. Scrolling down hides the
-// logo row; the hamburger and a cart icon then sit beside the search bar. The category strip is not sticky
+// logo row; the hamburger and the account (user) icon then sit beside the search bar (the cart is the floating cart button). The category strip is not sticky
 // on phones; the hamburger opens the full category list.
+// The track order icon (truck) sits before the cart icon on wide screens and phones; its label is the
+// account menu's "trackOrder" text, so it follows the language.
 // The promo line (text, button text, link) is written by the shop owner in the Bagisto admin
 // (Configure > General > Content > Header Offer Title); without it the top bar shows only the language switch.
 export default async function Header({ lang, t }) {
@@ -106,6 +109,14 @@ export default async function Header({ lang, t }) {
               )}
 
               <div className="flex items-center gap-1 md:order-3">
+                <Link
+                  href={`/${lang}/track-order`}
+                  aria-label={menu.trackOrder}
+                  title={menu.trackOrder}
+                  className="inline-flex items-center justify-center rounded-full p-2 text-heading hover:bg-secondary"
+                >
+                  <TruckIcon />
+                </Link>
                 <CartLink lang={lang} label={t.header.cart} />
                 <AccountMenu
                   lang={lang}
@@ -139,7 +150,12 @@ export default async function Header({ lang, t }) {
               </div>
 
               <div className="hdr-compact-cart md:hidden">
-                <CartLink lang={lang} label={t.header.cart} />
+                <AccountMenu
+                  lang={lang}
+                  label={t.header.account}
+                  className={iconButton}
+                  labels={menu}
+                />
               </div>
             </div>
           </div>
@@ -158,12 +174,8 @@ export default async function Header({ lang, t }) {
         <MobileMenu
           lang={lang}
           labels={{
-            signIn: t.header.signIn,
-            signUp: t.header.signUp,
-            account: menu.profile,
-            orders: menu.orders,
-            wishlist: menu.wishlist,
-            logout: menu.logout,
+            cart: t.header.cart,
+            trackOrder: menu.trackOrder,
             title: t.header.menu,
             close: t.header.menuClose,
             expand: t.header.submenuOpen,

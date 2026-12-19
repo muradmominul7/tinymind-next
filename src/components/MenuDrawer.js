@@ -1,9 +1,12 @@
 "use client";
 
+import { openCartDrawer } from "@/lib/cart-drawer-events";
+import { CART_EVENT } from "@/lib/cart-events";
 import { MENU_STATE, MENU_TOGGLE } from "@/lib/menu-events";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BagIcon, TruckIcon } from "./icons";
 
 // One category of the phone menu. A category with sub-categories has a small arrow button that opens
 // and closes its list (sub-categories can have their own sub-categories). The name is always a link.
@@ -59,13 +62,14 @@ function MenuItem({ item, labels, onNavigate, depth = 0 }) {
   );
 }
 
-// Phone menu panel. It opens right under the header (the header stays visible), with the Sign in and
-// Sign up buttons first (My account and Log out when someone is signed in) and then every category with its sub-categories. It slides in from the left edge and slides back out to it.
+// Phone menu panel. It opens right under the header (the header stays visible), with the Cart (with the
+// number of items) and Track order buttons first and then every category with its sub-categories.
+// Sign in / Sign up live in the header's profile icon. It slides in from the left edge and slides back out to it.
 export default function MenuDrawer({ lang, labels, items }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [top, setTop] = useState(0); // where the header ends, in px from the top of the screen
-  const [signedIn, setSignedIn] = useState(false);
+  const [count, setCount] = useState(0); // items in the cart
 
   useEffect(() => {
     const onToggle = () => setOpen((value) => !value);
@@ -73,10 +77,15 @@ export default function MenuDrawer({ lang, labels, items }) {
     return () => window.removeEventListener(MENU_TOGGLE, onToggle);
   }, []);
 
-  // Whether someone is signed in comes from the plain "customer_session" cookie (see lib/customer.js).
+  // The item count comes from the plain "cart_count" cookie, then follows cart events (same as CartLink).
   useEffect(() => {
-    setSignedIn(/(?:^|; )customer_session=1/.test(document.cookie));
-  }, [pathname, open]);
+    const match = document.cookie.match(/(?:^|; )cart_count=(\d+)/);
+    setCount(match ? Number(match[1]) : 0);
+
+    const onChange = (event) => setCount(Number(event.detail) || 0);
+    window.addEventListener(CART_EVENT, onChange);
+    return () => window.removeEventListener(CART_EVENT, onChange);
+  }, []);
 
   // Moving to another page closes the menu.
   useEffect(() => {
@@ -123,26 +132,37 @@ export default function MenuDrawer({ lang, labels, items }) {
         }`}
       >
         <div className="px-4 pb-8 pt-4">
-          {!signedIn && (
-            <div className="grid grid-cols-2 gap-3">
-              <Link
-                href={`/${lang}/login`}
-                onClick={() => setOpen(false)}
-                className="rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-alt"
-              >
-                {labels.signIn}
-              </Link>
-              <Link
-                href={`/${lang}/register`}
-                onClick={() => setOpen(false)}
-                className="rounded-lg border-2 border-brand px-4 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
-              >
-                {labels.signUp}
-              </Link>
-            </div>
-          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href={`/${lang}/cart`}
+              onClick={(event) => {
+                if (event.defaultPrevented || event.button !== 0) return;
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setOpen(false);
+                openCartDrawer();
+              }}
+              className="flex items-center justify-center gap-2 rounded-lg bg-brand px-3 py-2.5 text-center font-semibold text-white hover:bg-brand-alt"
+            >
+              <BagIcon className="h-5 w-5 shrink-0" />
+              <span>{labels.cart}</span>
+              {count > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-heading">
+                  {new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US").format(count)}
+                </span>
+              )}
+            </Link>
+            <Link
+              href={`/${lang}/track-order`}
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-2 rounded-lg border-2 border-brand px-3 py-2.5 text-center font-semibold text-brand hover:bg-secondary"
+            >
+              <TruckIcon className="h-5 w-5 shrink-0" />
+              <span>{labels.trackOrder}</span>
+            </Link>
+          </div>
 
-          <nav className={signedIn ? "" : "mt-4 border-t border-subtle pt-2"}>
+          <nav className="mt-4 border-t border-subtle pt-2">
             <ul>
               {items.map((item) => (
                 <MenuItem key={item.id} item={item} labels={labels} onNavigate={() => setOpen(false)} />
