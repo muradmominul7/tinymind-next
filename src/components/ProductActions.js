@@ -5,11 +5,12 @@ import { trackAddToCart } from "@/lib/tracking-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import AddToCartButton from "./AddToCartButton";
+import { BoltIcon, CartIcon } from "./icons";
 import WishlistHeart from "./WishlistHeart";
 import Photo from "@/components/Photo";
 
 // Quantity picker, "add to cart" and "buy now" (puts only this product in a separate cart, then opens the checkout).
-// Also renders a sticky bottom bar (image, name, price, both buttons) that shows
+// Also renders a sticky bottom bar (image, name, price, quantity picker, both buttons; on phones: row 1 = image, name, price on the right; row 2 = quantity picker and both buttons) that shows
 // only while the main block above is out of the viewport.
 export default function ProductActions({
   productId,
@@ -30,6 +31,7 @@ export default function ProductActions({
   const mainRef = useRef(null);
   const barRef = useRef(null);
   const step = "px-3 py-3 text-lg leading-none text-brand disabled:opacity-40";
+  const barStep = "h-full px-2.5 text-lg leading-none text-heading disabled:opacity-40 md:px-3";
 
   // Show the sticky bar when the main buttons are not on screen.
   useEffect(() => {
@@ -86,6 +88,39 @@ export default function ProductActions({
         setFailed(true);
       }
     });
+  }
+
+  // Quantity picker of the sticky bar (left of the two buttons).
+  function barStepper(heightClass) {
+    return (
+      <div
+        role="group"
+        aria-label={labels.quantity}
+        className={`flex ${heightClass} w-fit shrink-0 items-center rounded-lg border border-subtle`}
+      >
+        <button
+          type="button"
+          aria-label={labels.decrease}
+          disabled={disabled || qty <= 1}
+          onClick={() => setQty((q) => Math.max(1, q - 1))}
+          className={barStep}
+        >
+          −
+        </button>
+        <span className="w-6 text-center font-semibold text-heading md:w-8">
+          {qty}
+        </span>
+        <button
+          type="button"
+          aria-label={labels.increase}
+          disabled={disabled || qty >= 99}
+          onClick={() => setQty((q) => q + 1)}
+          className={barStep}
+        >
+          +
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -167,32 +202,44 @@ export default function ProductActions({
         }`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="mx-auto max-w-[1440px] px-3 py-2 md:flex md:items-center md:gap-6 md:py-3">
-          <div className="flex items-center gap-3 md:min-w-0 md:flex-1">
+        <div className="mx-auto max-w-[1440px] px-3 py-2 md:flex md:items-center md:justify-between md:gap-6 md:py-3">
+          <div className="flex min-w-0 items-center gap-3 md:flex-1">
             {image && (
               <Photo
                 src={image}
                 alt={name}
-                width={40}
-                height={40}
-                sizes="40px"
-                className="h-10 w-10 shrink-0 rounded-md border border-subtle object-cover"
+                width={48}
+                height={48}
+                sizes="48px"
+                className="h-10 w-10 shrink-0 rounded-md border border-subtle object-cover md:h-12 md:w-12"
               />
             )}
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-heading">
-              {name}
-            </p>
-            <div className="flex shrink-0 items-baseline gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-heading md:text-base">
+                {name}
+              </p>
+              {/* Desktop: price under the name */}
+              <p className="mt-0.5 hidden items-baseline gap-2 md:flex">
+                <span className="text-base font-bold text-brand">
+                  {priceText}
+                </span>
+                {oldPriceText && (
+                  <span className="text-xs line-through">{oldPriceText}</span>
+                )}
+              </p>
+            </div>
+            {/* Phone: price on the right */}
+            <div className="shrink-0 text-right md:hidden">
+              <p className="text-base font-bold text-brand">{priceText}</p>
               {oldPriceText && (
-                <span className="text-xs line-through">{oldPriceText}</span>
+                <p className="text-xs line-through">{oldPriceText}</p>
               )}
-              <span className="text-base font-bold text-heading">
-                {priceText}
-              </span>
             </div>
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2 md:mt-0 md:w-[300px] md:shrink-0 lg:w-[440px]">
+          <div className="mt-2 flex items-center gap-2 md:mt-0 md:shrink-0 md:gap-3">
+            {barStepper("h-11")}
+
             <AddToCartButton
               productId={productId}
               quantity={qty}
@@ -202,15 +249,17 @@ export default function ProductActions({
               errorLabel={labels.error}
               disabled={disabled}
               track={track}
-              className="h-11 rounded-lg border-2 border-brand text-sm font-semibold text-brand hover:bg-secondary disabled:opacity-40"
+              icon={<CartIcon className="h-4 w-4 shrink-0 md:h-5 md:w-5" />}
+              className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-alt px-2 md:gap-2 whitespace-nowrap text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-40 md:flex-none md:px-6 md:text-sm"
             />
             <button
               type="button"
               disabled={disabled || pending}
               onClick={buyNow}
-              className="h-11 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-alt disabled:opacity-40"
+              className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-2 md:gap-2 whitespace-nowrap text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-40 md:flex-none md:px-6 md:text-sm"
             >
-              {labels.buyNow}
+              <BoltIcon className="h-4 w-4 shrink-0 md:h-5 md:w-5" />
+              <span>{labels.buyNow}</span>
             </button>
           </div>
         </div>

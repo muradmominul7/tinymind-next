@@ -13,6 +13,7 @@ export default function AddToCartButton({
   doneLabel,
   errorLabel,
   className,
+  icon,
   disabled = false,
   track,
 }) {
@@ -48,7 +49,14 @@ export default function AddToCartButton({
       aria-live="polite"
       className={className}
     >
-      {text}
+      {icon ? (
+        <>
+          {icon}
+          <span>{text}</span>
+        </>
+      ) : (
+        text
+      )}
     </button>
   );
 }
