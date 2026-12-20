@@ -7,6 +7,14 @@ import Photo from "@/components/Photo";
 // Banner slider (admin: Image Carousel). Swipe on phones, arrows on wide screens, dots, auto-advance
 // every few seconds (paused while the mouse is over it, and off for visitors who asked for less motion).
 // Each image shows in full, uncropped. With fullWidth the slider spans the whole screen, not just the content width.
+//
+// The banner size set in the Bagisto admin (Image Carousel) is 1920x700. The width and height below must match it:
+// until a picture has downloaded, the browser reserves its space from these two numbers, and the slider is as high
+// as its highest slide. Slides after the first one load lazily, so with wrong numbers the slider first stays taller
+// than the loaded picture (an empty strip under the banner) and then shrinks when the other pictures arrive.
+const BANNER_WIDTH = 1920;
+const BANNER_HEIGHT = 700;
+
 export default function HeroSlider({ slides, prevLabel, nextLabel, intervalMs = 5000, fullWidth = false }) {
   const trackRef = useRef(null);
   const [index, setIndex] = useState(0);
@@ -60,8 +68,8 @@ export default function HeroSlider({ slides, prevLabel, nextLabel, intervalMs = 
             <Photo
               src={slide.image}
               alt={slide.title || ""}
-              width={1600}
-              height={600}
+              width={BANNER_WIDTH}
+              height={BANNER_HEIGHT}
               sizes="100vw"
               preload={i === 0}
               draggable={false}
