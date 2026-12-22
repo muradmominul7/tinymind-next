@@ -9,6 +9,8 @@
     "en": "English"
   },
   "header": {
+    "langShort": "বাং",
+    "language": "ভাষা নির্বাচন",
     "menu": "মেনু",
     "menuClose": "মেনু বন্ধ করুন",
     "submenuOpen": "উপ-ক্যাটাগরি দেখান",

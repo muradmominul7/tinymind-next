@@ -9,6 +9,8 @@
     "en": "English"
   },
   "header": {
+    "langShort": "EN",
+    "language": "Choose language",
     "menu": "Menu",
     "menuClose": "Close menu",
     "submenuOpen": "Show sub-categories",

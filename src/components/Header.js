@@ -86,12 +86,12 @@ export default async function Header({ lang, t }) {
               <Link
                 href={`/${lang}`}
                 aria-label={t.site.name}
-                className="mr-auto shrink-0 md:order-1 md:mr-0"
+                className="mr-auto min-w-0 md:order-1 md:mr-0 md:shrink-0"
               >
                 <img
                   src="/logo.svg"
                   alt={t.site.name}
-                  className="h-10 w-auto md:h-12"
+                  className="h-10 w-auto max-w-full object-contain object-left md:h-12 md:max-w-none"
                 />
               </Link>
 
@@ -103,12 +103,14 @@ export default async function Header({ lang, t }) {
                       codes={codes}
                       labels={labels}
                       variant="compact"
+                      shortLabel={t.header.langShort}
+                      menuLabel={t.header.language}
                     />
                   </Suspense>
                 </div>
               )}
 
-              <div className="flex items-center gap-1 md:order-3">
+              <div className="-mr-2 flex items-center md:order-3 md:mr-0 md:gap-1">
                 <Link
                   href={`/${lang}/track-order`}
                   aria-label={menu.trackOrder}
