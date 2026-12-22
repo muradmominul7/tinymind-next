@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatPrice, isOnSale } from "@/lib/product";
 import Photo from "@/components/Photo";
+import { reportSearchMiss } from "@/lib/search-miss";
 
 const MIN_LENGTH = 2;
 
@@ -17,7 +18,17 @@ export default function SearchBox({ lang, labels }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
+  const [searched, setSearched] = useState(""); // the words the current results belong to
+
   const text = value.trim();
+
+  // Nothing found and the visitor stopped typing for a while: remember these words for the shop owner.
+  useEffect(() => {
+    if (searched !== text || text.length < 3 || results === null || results.length) return;
+
+    const timer = setTimeout(() => reportSearchMiss(text, lang), 2000);
+    return () => clearTimeout(timer);
+  }, [searched, text, results, lang]);
 
   useEffect(() => {
     if (text.length < MIN_LENGTH) return;
@@ -30,6 +41,7 @@ export default function SearchBox({ lang, labels }) {
         });
         const json = await res.json();
         setResults(json.items ?? []);
+        setSearched(text);
         setActive(-1);
       } catch (error) {
         if (error.name !== "AbortError") setResults([]);

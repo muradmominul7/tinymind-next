@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import CategoryBrowser from "@/components/CategoryBrowser";
 import ProductCard from "@/components/ProductCard";
+import SearchMiss from "@/components/SearchMiss";
 import SearchTrack from "@/components/SearchTrack";
 import { bagistoList } from "@/lib/bagisto";
 import { getCategory } from "@/lib/categories";
@@ -122,6 +123,7 @@ export default async function SearchPage({ params, searchParams }) {
       </h1>
 
       {q && <SearchTrack query={q} />}
+      {q && !items.length && !hasFilters && page === 1 && <SearchMiss query={q} lang={lang} />}
 
       {!q ? (
         <p>{t.search.prompt}</p>
