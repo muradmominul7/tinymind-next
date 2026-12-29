@@ -17,6 +17,7 @@ export default function ProductActions({
   lang,
   labels,
   disabled = false,
+  soldOut = false,
   name,
   image,
   priceText,
@@ -119,6 +120,28 @@ export default function ProductActions({
         >
           +
         </button>
+      </div>
+    );
+  }
+
+  // Out of stock: one button that says so, plus the heart to save the product for later. No sticky bar.
+  if (soldOut) {
+    return (
+      <div className="mt-6 flex max-w-md gap-3">
+        <button
+          type="button"
+          disabled
+          className="flex-1 cursor-not-allowed rounded-lg border border-subtle bg-secondary px-6 py-3 font-semibold text-red-700"
+        >
+          {labels.outOfStock}
+        </button>
+        <WishlistHeart
+          productId={productId}
+          lang={lang}
+          label={labels.wishlist}
+          variant="inline"
+          track={track}
+        />
       </div>
     );
   }

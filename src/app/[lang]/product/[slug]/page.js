@@ -281,6 +281,7 @@ export default async function ProductPage({ params }) {
     added: t.product.added,
     error: t.product.error,
     wishlist: t.card.wishlist,
+    outOfStock: t.product.outOfStock,
   };
 
   // Products with options (configurable, bundle...) need their option picker first; only simple ones can be bought here.
@@ -372,6 +373,7 @@ export default async function ProductPage({ params }) {
             lang={lang}
             labels={labels}
             disabled={!purchasable}
+            soldOut={!inStock}
             name={product.name}
             image={images[0]}
             priceText={formatPrice(price, lang)}

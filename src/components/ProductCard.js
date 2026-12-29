@@ -11,6 +11,7 @@ const buttonClass =
 export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
   const onSale = isOnSale(p);
   const list = variant === "list";
+  const soldOut = p.isSaleable === false;
   const href = productHref(lang, p);
   // Only simple products can be added straight from the card; others need their options chosen first.
   const simple = !p.type || p.type === "simple" || p.type === "virtual";
@@ -28,14 +29,21 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     </p>
   );
 
-  const action = simple ? (
+  const action = soldOut ? (
+    <button
+      type="button"
+      disabled
+      className="block w-full cursor-not-allowed rounded-lg border border-subtle bg-secondary py-2.5 text-center font-semibold text-red-700"
+    >
+      {t.product.outOfStock}
+    </button>
+  ) : simple ? (
     <AddToCartButton
       productId={p.id}
       lang={lang}
       label={t.card.addToCart}
       doneLabel={t.cart.added}
       errorLabel={t.cart.error}
-      disabled={p.isSaleable === false}
       track={{ sku: p.sku ?? String(p.id), name: p.name, price: onSale ? p.specialPrice : p.price }}
       className={buttonClass}
     />
@@ -45,9 +53,14 @@ export default function ProductCard({ product: p, lang, t, variant = "grid" }) {
     </Link>
   );
 
-  const badge = onSale && (
-    <span className="absolute left-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-heading">
-      {t.card.offer}
+  // "Out of stock" takes the place of the offer badge.
+  const badge = (soldOut || onSale) && (
+    <span
+      className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+        soldOut ? "bg-red-700 text-white" : "bg-accent text-heading"
+      }`}
+    >
+      {soldOut ? t.product.outOfStock : t.card.offer}
     </span>
   );
 

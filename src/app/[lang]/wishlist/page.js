@@ -30,7 +30,8 @@ async function loadProduct(item, lang) {
     embedded.name &&
     embedded.urlKey &&
     embedded.baseImageUrl &&
-    embedded.price !== undefined
+    embedded.price !== undefined &&
+    embedded.isSaleable !== undefined
   ) {
     return embedded;
   }
